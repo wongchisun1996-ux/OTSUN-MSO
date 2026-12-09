@@ -475,26 +475,47 @@
     vertical-align: middle;
   }
 
-  /* ================= 嵌套評估工具表格 (MABC-3 / MABC-2 / BOT / TVPS / DEM) ================= */
+  /* ================= 嵌套評估工具表格 (完整版顯示樣式) ================= */
   table.inner-table {
     width: 100%;
     border-collapse: collapse;
-    table-layout: fixed;
-    margin: 4px 0 6px 0;
-    font-size: 9.5pt;
+    table-layout: auto;
+    margin: 5px 0 8px 0;
+    font-size: 9.2pt;
+    line-height: 1.35;
+    background: #ffffff;
   }
 
-  table.inner-table td, table.inner-table th {
+  table.inner-table th,
+  table.inner-table td {
     border: 1px solid #000000;
-    padding: 2px 4px;
+    padding: 4px 6px;
     text-align: center;
     vertical-align: middle;
-    height: 6.2mm;
+    min-height: 7mm;
+    word-break: keep-all;
+    overflow-wrap: normal;
   }
 
+  table.inner-table tr.inner-head-row th,
+  table.inner-table tr.inner-head-row td {
+    background-color: #EFEFEF !important;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  table.inner-table th:first-child,
   table.inner-table td:first-child {
     text-align: left;
-    padding-left: 5px;
+    padding-left: 7px;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  table.inner-table tr.inner-total-row td {
+    font-weight: 700;
+    background-color: #F8FAFC !important;
   }
 
   /* ================= 互動輸入、日曆日期與下拉選單樣式 ================= */
@@ -753,11 +774,13 @@
 
   .cell-input {
     width: 100%;
+    min-width: 44px;
     border: none;
     background: transparent;
     text-align: center;
     font-family: var(--doc-font);
-    font-size: 9.5pt;
+    font-size: 9pt;
+    padding: 1px 2px;
     outline: none;
   }
   .cell-input:focus { background: #fef9c3; }
@@ -1098,7 +1121,6 @@
 </style>
 </head>
 <body class="print-fit-single">
-
 <!-- 頂部病歷系統導覽與控制列 -->
 <div class="system-toolbar">
   <div class="toolbar-brand">
@@ -2547,13 +2569,17 @@
   }
 
   function buildTableToolTemplate(schema) {
-    const colgroup = `<colgroup>${(schema.widths || ['32%', '18%', '18%', '32%']).map(w => `<col style="width:${w};">`).join('')}</colgroup>`;
-    const headRow = schema.cols.map(c => `<td>${c[1]}</td>`).join('');
+    const headCells = [
+      `<th>評估項目 / 分測驗</th>`,
+      ...schema.cols.map(c => `<th>${c[1]}</th>`)
+    ].join('');
 
     const bodyRows = schema.rows.map(row => {
+      const isOverall = row.key === schema.overall || /TOTAL|OVERALL|LEVEL|RATIO/i.test(row.key);
+      const trClass = isOverall ? ' class="inner-total-row"' : '';
       const cells = schema.cols.map(c => `<td><input type="text" class="cell-input" data-col="${c[0]}" oninput="onToolCellInput('${schema.short}')"></td>`).join('');
       return `
-            <tr data-row="${row.key}">
+            <tr data-row="${row.key}"${trClass}>
               <td>${row.label}</td>
               ${cells}
             </tr>`;
@@ -2575,8 +2601,7 @@
           </span>
         </div>
         <table class="inner-table" data-norm-table="${schema.short}">
-          ${colgroup}
-          <tr>${headRow}</tr>
+          <tr class="inner-head-row">${headCells}</tr>
           ${bodyRows}
         </table>
         <div class="tool-analysis" data-analysis-for="${schema.short}">
