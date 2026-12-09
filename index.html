@@ -320,6 +320,122 @@
     background: #f1f5f9;
   }
 
+
+  /* ================= 內嵌評估工具 Iframe Modal ================= */
+  .iframe-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.78);
+    z-index: 8500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .iframe-modal-backdrop.open {
+    display: flex;
+  }
+  .iframe-modal-shell {
+    background: #ffffff;
+    width: 96vw;
+    max-width: 1360px;
+    height: 92vh;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    border: 1px solid #334155;
+  }
+  .iframe-modal-header {
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid #334155;
+  }
+  .iframe-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: bold;
+  }
+  .iframe-modal-status {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #93c5fd;
+    border: 1px solid #3b82f6;
+  }
+  .iframe-modal-status.synced {
+    background: #064e3b;
+    color: #6ee7b7;
+    border-color: #10b981;
+  }
+  .iframe-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .iframe-modal-body {
+    flex: 1;
+    width: 100%;
+    background: #f8fafc;
+    position: relative;
+  }
+  .iframe-modal-body iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+
+  /* ================= 評估結果解釋及臨床分析區塊 ================= */
+  .tool-analysis-box {
+    margin-top: 4px;
+    margin-bottom: 4px;
+    padding: 4px 6px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 3px solid #0d9488;
+    border-radius: 3px;
+  }
+  .tool-analysis-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 2px;
+    font-size: 9pt;
+    font-weight: bold;
+    color: #0f172a;
+  }
+  .tool-clinical-analysis {
+    width: 100%;
+    min-height: 10mm;
+    outline: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 9.2pt;
+    line-height: 1.42;
+    color: #000;
+  }
+  .tool-clinical-analysis:empty::before {
+    content: attr(data-placeholder);
+    color: #94a3b8;
+    font-style: italic;
+  }
+  .tool-clinical-analysis:focus {
+    background: #fffbeb;
+  }
+
   /* ================= 手機與 iPad 響應式適配 ================= */
   @media screen and (max-width: 860px) {
     .system-toolbar {
@@ -939,7 +1055,7 @@
       padding: 0 !important;
       overflow: visible !important;
     }
-    .system-toolbar, .case-bar, .daily-controls, .no-print, .multi-select-menu, .auth-overlay, .modal-backdrop {
+    .system-toolbar, .case-bar, .daily-controls, .no-print, .multi-select-menu, .auth-overlay, .modal-backdrop, .iframe-modal-backdrop {
       display: none !important;
     }
     .workspace {
@@ -1038,6 +1154,20 @@
       display: none !important;
       -webkit-appearance: none !important;
     }
+
+
+    .tool-analysis-box {
+      background: transparent !important;
+      border: 1px solid #000 !important;
+      border-left: 2.5px solid #000 !important;
+      border-radius: 0 !important;
+      padding: 3px 5px !important;
+      margin-top: 3px !important;
+    }
+    .tool-clinical-analysis {
+      min-height: 6mm !important;
+    }
+    .tool-clinical-analysis:empty::before { content: "" !important; }
 
     .editable-area:empty::before { content: "" !important; }
   }
@@ -1173,6 +1303,45 @@
   </div>
 </div>
 
+
+<!-- ================= 內嵌評估工具 Iframe Modal ================= -->
+<div id="toolIframeModal" class="iframe-modal-backdrop no-print">
+  <div class="iframe-modal-shell">
+    <div class="iframe-modal-header">
+      <div class="iframe-modal-title">
+        <span style="background:#0d9488;padding:2px 8px;border-radius:4px;font-size:12px;">內嵌評估工具</span>
+        <span id="iframeModalToolTitle">評估工具</span>
+        <span id="iframeModalSyncStatus" class="iframe-modal-status">⏳ 等待評估數據寫入本機...</span>
+      </div>
+      <div class="iframe-modal-actions">
+        <button type="button" class="btn btn-secondary" style="padding:5px 10px;font-size:12.5px;" onclick="openToolPathConfigModal()" title="設定各評估工具 HTML 檔案路徑">⚙️ 工具路徑</button>
+        <button type="button" class="btn btn-norm" style="padding:5px 10px;font-size:12.5px;" onclick="saveIframeDataToLocalOnly()">💾 存儲至本機</button>
+        <button type="button" class="btn btn-print" style="padding:5px 12px;font-size:12.5px;" onclick="completeIframeAssessment()">✅ 完成評估並馬上填入報告</button>
+        <button type="button" class="btn btn-danger" style="padding:5px 10px;font-size:12.5px;" onclick="closeToolIframeModal()">✕ 關閉</button>
+      </div>
+    </div>
+    <div class="iframe-modal-body">
+      <iframe id="assessmentToolIframe" src="about:blank" title="內嵌評估工具視窗"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 評估工具路徑設定彈窗 ================= -->
+<div id="toolPathConfigModal" class="modal-backdrop no-print" style="z-index:8800;">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-header">
+      <h3>⚙️ 內嵌評估工具 HTML 檔案路徑設定</h3>
+      <button type="button" class="btn btn-secondary" style="padding:3px 8px;" onclick="closeModal('toolPathConfigModal')">✕</button>
+    </div>
+    <p style="font-size:12.5px;color:#475569;margin-top:0;">設定各標準化評估工具的相對路徑或完整網址（預設與本系統同資料夾）：</p>
+    <div id="toolPathInputsContainer" style="display:grid;grid-template-columns:1fr;gap:8px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+      <button type="button" class="btn btn-secondary" onclick="resetToolPathsToDefault()">恢復預設值</button>
+      <button type="button" class="btn btn-save" onclick="saveToolPathsConfig()">儲存路徑設定</button>
+    </div>
+  </div>
+</div>
+
 <!-- 頂部病歷系統導覽與控制列 -->
 <div class="system-toolbar">
   <div class="toolbar-brand">
@@ -1192,9 +1361,9 @@
       <option value="fit-single" selected>📐 列印調整：自動縮放塞入單頁</option>
       <option value="multi-page">📄 列印調整：內容過長自動分頁</option>
     </select>
-    <button class="btn btn-norm" onclick="syncNormResultsToActiveReport(false)" title="從 MABC-3 / BOT-2 / BOT-3 / TVPS-4 / DEM 等常模計算頁直接帶入最新結果">📥 同步常模數據</button>
+    <button class="btn btn-norm" onclick="syncNormResultsToActiveReport(false)" title="從本機快取帶入 SICO / MABC-3 / MABC-2 / BOT-3 / BOT-2 / TVPS-4 / DEM 評估結果與臨床分析">📥 帶入本機評估數據</button>
     <button class="btn btn-secondary" onclick="syncBasicInfoAcrossReports()" title="將目前頁面的基本資料同步套用至初評、跟進、結案及日報">🔄 同步個案資料</button>
-    <button class="btn btn-save" onclick="saveCurrentCase(false)">💾 立即加密儲存</button>
+    <button class="btn btn-save" onclick="uploadCaseToBackend()" title="將本機暫存與報告內容加密上傳至 Google Sheets 後端資料庫">☁️ 上傳病歷至後端</button>
     <button class="btn btn-print" onclick="triggerSmartPrint()">🖨️ 列印 A4 報告</button>
   </div>
 </div>
@@ -2153,7 +2322,7 @@
   }
 
   // =========================================================================
-  // 1. 臨床觀察項目清單與評估工具常模模板定義
+  // 1. 臨床觀察項目清單、內嵌評估工具 (Iframe Modal) 與臨床分析引擎
   // =========================================================================
   const OBS_OPTIONS = [
     { key: 'gross',  label: '大肌肉' },
@@ -2177,17 +2346,87 @@
     { key: 'DEM',    label: 'DEM 發展性眼球運動測驗' }
   ];
 
-  const NORM_STORAGE_KEYS = {
-    'MABC-3': ['mso_norm_mabc3', 'mabc3_latest_export', 'ot_system_latest_report_v1', 'mabc3_latest_result', 'mabc3_result'],
-    'MABC-2': ['mso_norm_mabc2', 'mabc2_latest_result', 'mabc2_result'],
-    'BOT-3':  ['mso_norm_bot3',  'bot3_latest_result',  'bot3_result'],
-    'BOT-2':  ['mso_norm_bot2',  'bot2_latest_result',  'bot2_result'],
-    'TVPS-4': ['mso_norm_tvps4', 'tvps4_latest_result', 'tvps4_result'],
-    'DEM':    ['mso_norm_dem',   'dem_latest_result',   'dem_result']
+  const DEFAULT_TOOL_URLS = {
+    'SICO':   'sico.html',
+    'MABC-3': 'mabc3.html',
+    'MABC-2': 'mabc2.html',
+    'BOT-3':  'bot3.html',
+    'BOT-2':  'bot2.html',
+    'TVPS-4': 'tvps4.html',
+    'DEM':    'dem.html'
   };
 
-  function openToolCalculator(targetFile, btnEl) {
-    const sec = btnEl.closest('.doc-section') || document.querySelector('.doc-section.active');
+  const STORAGE_KEY_TOOL_PATHS = 'mso_custom_tool_paths_v1';
+  const STORAGE_KEY_LOCAL_CASES = 'mso_local_cases_backup_v1';
+
+  const NORM_STORAGE_KEYS = {
+    'SICO':   ['mso_norm_sico',   'sico_latest_export',   'sico_latest_result',   'sico_result'],
+    'MABC-3': ['mso_norm_mabc3',  'mabc3_latest_export',  'ot_system_latest_report_v1', 'mabc3_latest_result', 'mabc3_result'],
+    'MABC-2': ['mso_norm_mabc2',  'mabc2_latest_export',  'mabc2_latest_result',  'mabc2_result'],
+    'BOT-3':  ['mso_norm_bot3',   'bot3_latest_export',   'bot3_latest_result',   'bot3_result'],
+    'BOT-2':  ['mso_norm_bot2',   'bot2_latest_export',   'bot2_latest_result',   'bot2_result'],
+    'TVPS-4': ['mso_norm_tvps4',  'tvps4_latest_export',  'tvps4_latest_result',  'tvps4_result'],
+    'DEM':    ['mso_norm_dem',    'dem_latest_export',    'dem_latest_result',    'dem_result']
+  };
+
+  let activeIframeToolKey = null;
+  let activeIframeTriggerHost = null;
+  let iframeSyncPollTimer = null;
+  let iframeInitialSnapshot = '';
+
+  function getConfiguredToolUrls() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_TOOL_PATHS);
+      if (raw) {
+        return Object.assign({}, DEFAULT_TOOL_URLS, JSON.parse(raw));
+      }
+    } catch (e) {}
+    return Object.assign({}, DEFAULT_TOOL_URLS);
+  }
+
+  function openToolPathConfigModal() {
+    const urls = getConfiguredToolUrls();
+    const container = document.getElementById('toolPathInputsContainer');
+    container.innerHTML = TOOL_OPTIONS.map(t => `
+      <div>
+        <label style="font-size:12px;font-weight:bold;color:#1e293b;">${escapeHtml(t.label)} (${t.key})：</label>
+        <input type="text" data-tool-path-key="${t.key}" value="${escapeHtml(urls[t.key] || '')}" style="width:100%;padding:6px 8px;border:1px solid #94a3b8;border-radius:4px;font-size:13px;margin-top:2px;">
+      </div>
+    `).join('');
+    document.getElementById('toolPathConfigModal').classList.add('open');
+  }
+
+  function saveToolPathsConfig() {
+    const map = {};
+    document.querySelectorAll('#toolPathInputsContainer input[data-tool-path-key]').forEach(inp => {
+      const k = inp.dataset.toolPathKey;
+      const v = inp.value.trim();
+      if (v) map[k] = v;
+    });
+    localStorage.setItem(STORAGE_KEY_TOOL_PATHS, JSON.stringify(map));
+    alert('✅ 內嵌評估工具路徑已儲存！');
+    closeModal('toolPathConfigModal');
+    if (activeIframeToolKey) {
+      openToolIframeModal(activeIframeToolKey, activeIframeTriggerHost);
+    }
+  }
+
+  function resetToolPathsToDefault() {
+    localStorage.removeItem(STORAGE_KEY_TOOL_PATHS);
+    openToolPathConfigModal();
+  }
+
+  function getRawStorageSnapshot(toolKey) {
+    const keys = NORM_STORAGE_KEYS[toolKey] || [];
+    return keys.map(k => localStorage.getItem(k) || '').join('||');
+  }
+
+  function openToolIframeModal(toolKey, triggerEl) {
+    const sec = (triggerEl && triggerEl.closest('.doc-section')) || document.querySelector('.doc-section.active');
+    const host = (triggerEl && triggerEl.closest('.dynamic-obs-tool-host')) || sec?.querySelector('.dynamic-obs-tool-host');
+    activeIframeToolKey = toolKey;
+    activeIframeTriggerHost = host;
+
     const casePayload = {
       name: sec?.querySelector('.sync-name')?.value || '',
       gender: sec?.querySelector('.sync-gender')?.value || '',
@@ -2198,14 +2437,161 @@
       updatedAt: new Date().toISOString()
     };
 
-    localStorage.setItem('mso_active_case_info', JSON.stringify(casePayload));
+    try {
+      localStorage.setItem('mso_active_case_info', JSON.stringify(casePayload));
+      localStorage.setItem('mso_current_iframe_tool', toolKey);
+    } catch (e) {}
+
+    const toolMeta = TOOL_OPTIONS.find(t => t.key === toolKey);
+    document.getElementById('iframeModalToolTitle').textContent = toolMeta ? toolMeta.label : toolKey;
+
+    const statusEl = document.getElementById('iframeModalSyncStatus');
+    statusEl.className = 'iframe-modal-status';
+    statusEl.textContent = '⏳ 評估進行中（完成後數據將自動存儲本機並填入報告）';
+
+    const urls = getConfiguredToolUrls();
+    const baseFile = urls[toolKey] || DEFAULT_TOOL_URLS[toolKey] || 'mabc3.html';
     const params = new URLSearchParams({
       name: casePayload.name,
       gender: casePayload.gender,
       dob: casePayload.dob,
-      evalDate: casePayload.evalDate
+      evalDate: casePayload.evalDate,
+      therapist: casePayload.therapist,
+      embedded: '1'
     });
-    window.open(`${targetFile}?${params.toString()}`, '_blank');
+    const sep = baseFile.includes('?') ? '&' : '?';
+    const iframe = document.getElementById('assessmentToolIframe');
+
+    iframeInitialSnapshot = getRawStorageSnapshot(toolKey);
+    iframe.onload = () => {
+      try {
+        const href = iframe.contentWindow.location.href || '';
+        // 若評估工具內部執行了跳轉回 index.html?import=...，攔截並立即同步至主報告後關閉 Modal
+        if (href.includes('index.html') || href.includes('import=')) {
+          syncSingleToolToHost(toolKey, activeIframeTriggerHost, true);
+          closeToolIframeModal();
+        }
+      } catch (crossOriginErr) {}
+    };
+
+    iframe.src = `${baseFile}${sep}${params.toString()}`;
+    document.getElementById('toolIframeModal').classList.add('open');
+
+    // 啟動本機 localStorage 即時輪詢監聽（同源 iframe 修改 localStorage 時即時偵測）
+    if (iframeSyncPollTimer) clearInterval(iframeSyncPollTimer);
+    iframeSyncPollTimer = setInterval(() => {
+      if (!activeIframeToolKey) return;
+      const nowSnap = getRawStorageSnapshot(activeIframeToolKey);
+      if (nowSnap && nowSnap !== iframeInitialSnapshot) {
+        iframeInitialSnapshot = nowSnap;
+        const ok = syncSingleToolToHost(activeIframeToolKey, activeIframeTriggerHost, true);
+        if (ok) {
+          const st = document.getElementById('iframeModalSyncStatus');
+          st.className = 'iframe-modal-status synced';
+          st.textContent = `✅ 已存儲本機並即時填入報告 (${new Date().toLocaleTimeString('zh-Hant', { hour12: false })})`;
+        }
+      }
+    }, 900);
+  }
+
+  function closeToolIframeModal() {
+    if (iframeSyncPollTimer) {
+      clearInterval(iframeSyncPollTimer);
+      iframeSyncPollTimer = null;
+    }
+    const iframe = document.getElementById('assessmentToolIframe');
+    iframe.onload = null;
+    iframe.src = 'about:blank';
+    activeIframeToolKey = null;
+    document.getElementById('toolIframeModal').classList.remove('open');
+  }
+
+  function tryExtractFromSameOriginIframe(toolKey) {
+    const iframe = document.getElementById('assessmentToolIframe');
+    try {
+      const win = iframe.contentWindow;
+      if (!win) return false;
+      // 若子頁面有全域 lastReportPayload 或匯出函式，優先觸發儲存
+      if (typeof win.exportToReportSystem === 'function') {
+        try { win.exportToReportSystem(); } catch (e) {}
+      }
+      if (win.lastReportPayload && typeof win.lastReportPayload === 'object') {
+        const keys = NORM_STORAGE_KEYS[toolKey] || [];
+        if (keys[0]) {
+          localStorage.setItem(keys[0], JSON.stringify(win.lastReportPayload));
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function saveIframeDataToLocalOnly() {
+    if (!activeIframeToolKey) return;
+    tryExtractFromSameOriginIframe(activeIframeToolKey);
+    const ok = syncSingleToolToHost(activeIframeToolKey, activeIframeTriggerHost, true);
+    saveCaseToLocalBackup();
+    const st = document.getElementById('iframeModalSyncStatus');
+    st.className = 'iframe-modal-status synced';
+    st.textContent = ok
+      ? `✅ 已存儲至本機並同步填寫表格 (${new Date().toLocaleTimeString('zh-Hant', { hour12: false })})`
+      : '💾 已儲存本機備份（請確認工具內已點擊計算/匯出結果）';
+  }
+
+  function completeIframeAssessment() {
+    if (!activeIframeToolKey) return;
+    const toolKey = activeIframeToolKey;
+    const host = activeIframeTriggerHost;
+    tryExtractFromSameOriginIframe(toolKey);
+    const ok = syncSingleToolToHost(toolKey, host, true);
+    saveCaseToLocalBackup();
+    closeToolIframeModal();
+    if (ok) {
+      alert(`✅ 已完成 ${toolKey} 評估！數據已存儲在本機並馬上填入報告及臨床分析欄。
+
+如需同步至雲端資料庫，請點擊主頁上方「☁️ 上傳病歷至後端」。`);
+    } else {
+      alert(`ℹ️ 已關閉 ${toolKey} 視窗並保存本機紀錄。
+若表格尚未帶入數值，請確認在評估工具內已完成計分並點擊「計算 / 匯出報告」。`);
+    }
+  }
+
+  // 監聽來自內嵌 Iframe 的 postMessage 評估完成通知
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'MSO_ASSESSMENT_COMPLETE' || msg.type === 'MSO_NORM_EXPORT') {
+      const toolKey = msg.tool || activeIframeToolKey;
+      if (toolKey && msg.payload) {
+        const keys = NORM_STORAGE_KEYS[toolKey] || [];
+        if (keys[0]) {
+          try {
+            localStorage.setItem(keys[0], JSON.stringify(msg.payload));
+          } catch (e) {}
+        }
+        syncSingleToolToHost(toolKey, activeIframeTriggerHost, true);
+        saveCaseToLocalBackup();
+        const st = document.getElementById('iframeModalSyncStatus');
+        if (st) {
+          st.className = 'iframe-modal-status synced';
+          st.textContent = `✅ 已接收評估結果並填入報告 (${new Date().toLocaleTimeString('zh-Hant', { hour12: false })})`;
+        }
+        if (msg.closeModal) {
+          closeToolIframeModal();
+        }
+      }
+    }
+  });
+
+  function renderAnalysisSectionHTML(toolKey) {
+    return `
+      <div class="tool-analysis-box">
+        <div class="tool-analysis-header">
+          <span>評估結果解釋及臨床分析：</span>
+          <button type="button" class="mini-action-btn no-print" style="background:#f0fdfa;border-color:#5eead4;color:#0f766e;" onclick="autoGenerateClinicalAnalysis('${toolKey}', this)">✨ 自動生成臨床分析</button>
+        </div>
+        <div class="tool-clinical-analysis" contenteditable="true" data-placeholder="完成評估後自動填入結果解釋及臨床分析，亦可直接在此編輯補充..."></div>
+      </div>`;
   }
 
   function getToolTableHTML(toolKey) {
@@ -2214,7 +2600,11 @@
         return `
           <div class="tool-section-wrap" data-tool-key="SICO">
             <div class="tool-header-line">
-              <div class="sico-u-title">SICO︰</div>
+              <div class="sico-u-title"><strong>SICO 感覺統合臨床觀察︰</strong><span class="sync-badge-slot"></span></div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" class="no-print">
+                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolIframeModal('SICO', this)">🧮 開啟 SICO 內嵌評估</button>
+                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('SICO', this)">📥 帶入本機數據</button>
+              </div>
             </div>
             <div>
               <span class="chk-item" onclick="toggleChk(this)"><span class="chk-box"></span>前庭覺過敏</span>
@@ -2234,6 +2624,7 @@
               <span class="obs-label">其他：</span>
               <div class="obs-val sico-other" contenteditable="true"></div>
             </div>
+            ${renderAnalysisSectionHTML('SICO')}
           </div>`;
 
       case 'MABC-3':
@@ -2241,9 +2632,9 @@
           <div class="tool-section-wrap" data-tool-key="MABC-3">
             <div class="tool-header-line">
               <div><strong>MABC-3：</strong><span class="sync-badge-slot"></span></div>
-              <div style="display:flex;gap:4px;" class="no-print">
-                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolCalculator('mabc3.html', this)">🧮 開啟 MABC-3 計算頁</button>
-                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('MABC-3', this)">📥 帶入 MABC-3 計算結果</button>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" class="no-print">
+                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolIframeModal('MABC-3', this)">🧮 開啟 MABC-3 內嵌評估</button>
+                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('MABC-3', this)">📥 帶入本機數據</button>
               </div>
             </div>
             <table class="inner-table">
@@ -2256,6 +2647,7 @@
               <tr><td>平衡能力</td><td><input type="text" class="cell-input" data-field="bal_ss"></td><td><input type="text" class="cell-input" data-field="bal_pct"></td><td><input type="text" class="cell-input" data-field="bal_zone"></td><td><input type="text" class="cell-input" data-field="bal_desc"></td></tr>
               <tr><td>總測試分數</td><td><input type="text" class="cell-input" data-field="tot_ss"></td><td><input type="text" class="cell-input" data-field="tot_pct"></td><td><input type="text" class="cell-input" data-field="tot_zone"></td><td><input type="text" class="cell-input" data-field="tot_desc"></td></tr>
             </table>
+            ${renderAnalysisSectionHTML('MABC-3')}
           </div>`;
 
       case 'MABC-2':
@@ -2263,7 +2655,10 @@
           <div class="tool-section-wrap" data-tool-key="MABC-2">
             <div class="tool-header-line">
               <div><strong>MABC-2：</strong><span class="sync-badge-slot"></span></div>
-              <button type="button" class="mini-action-btn no-print" onclick="pullSingleToolFromNorm('MABC-2', this)">📥 帶入 MABC-2 計算結果</button>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" class="no-print">
+                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolIframeModal('MABC-2', this)">🧮 開啟 MABC-2 內嵌評估</button>
+                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('MABC-2', this)">📥 帶入本機數據</button>
+              </div>
             </div>
             <table class="inner-table">
               <colgroup>
@@ -2275,6 +2670,7 @@
               <tr><td>平衡能力</td><td><input type="text" class="cell-input" data-field="bal_ss"></td><td><input type="text" class="cell-input" data-field="bal_pct"></td><td><input type="text" class="cell-input" data-field="bal_zone"></td><td><input type="text" class="cell-input" data-field="bal_desc"></td></tr>
               <tr><td>總測試分數</td><td><input type="text" class="cell-input" data-field="tot_ss"></td><td><input type="text" class="cell-input" data-field="tot_pct"></td><td><input type="text" class="cell-input" data-field="tot_zone"></td><td><input type="text" class="cell-input" data-field="tot_desc"></td></tr>
             </table>
+            ${renderAnalysisSectionHTML('MABC-2')}
           </div>`;
 
       case 'BOT-3':
@@ -2282,7 +2678,10 @@
           <div class="tool-section-wrap" data-tool-key="BOT-3">
             <div class="tool-header-line">
               <div><strong>BOT-3：</strong><span class="sync-badge-slot"></span></div>
-              <button type="button" class="mini-action-btn no-print" onclick="pullSingleToolFromNorm('BOT-3', this)">📥 帶入 BOT-3 計算結果</button>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" class="no-print">
+                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolIframeModal('BOT-3', this)">🧮 開啟 BOT-3 內嵌評估</button>
+                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('BOT-3', this)">📥 帶入本機數據</button>
+              </div>
             </div>
             <table class="inner-table">
               <colgroup>
@@ -2295,6 +2694,7 @@
               <tr><td>力量與敏捷 (SA)</td><td><input type="text" class="cell-input" data-field="sa_ss"></td><td><input type="text" class="cell-input" data-field="sa_pct"></td><td><input type="text" class="cell-input" data-field="sa_desc"></td></tr>
               <tr><td>總動作合成 (TMC)</td><td><input type="text" class="cell-input" data-field="tmc_ss"></td><td><input type="text" class="cell-input" data-field="tmc_pct"></td><td><input type="text" class="cell-input" data-field="tmc_desc"></td></tr>
             </table>
+            ${renderAnalysisSectionHTML('BOT-3')}
           </div>`;
 
       case 'BOT-2':
@@ -2302,7 +2702,10 @@
           <div class="tool-section-wrap" data-tool-key="BOT-2">
             <div class="tool-header-line">
               <div><strong>BOT-2：</strong><span class="sync-badge-slot"></span></div>
-              <button type="button" class="mini-action-btn no-print" onclick="pullSingleToolFromNorm('BOT-2', this)">📥 帶入 BOT-2 計算結果</button>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" class="no-print">
+                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolIframeModal('BOT-2', this)">🧮 開啟 BOT-2 內嵌評估</button>
+                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('BOT-2', this)">📥 帶入本機數據</button>
+              </div>
             </div>
             <table class="inner-table">
               <colgroup>
@@ -2315,6 +2718,7 @@
               <tr><td>力量與敏捷 (SA)</td><td><input type="text" class="cell-input" data-field="sa_ss"></td><td><input type="text" class="cell-input" data-field="sa_pct"></td><td><input type="text" class="cell-input" data-field="sa_desc"></td></tr>
               <tr><td>總動作合成 (TMC)</td><td><input type="text" class="cell-input" data-field="tmc_ss"></td><td><input type="text" class="cell-input" data-field="tmc_pct"></td><td><input type="text" class="cell-input" data-field="tmc_desc"></td></tr>
             </table>
+            ${renderAnalysisSectionHTML('BOT-2')}
           </div>`;
 
       case 'TVPS-4':
@@ -2322,7 +2726,10 @@
           <div class="tool-section-wrap" data-tool-key="TVPS-4">
             <div class="tool-header-line">
               <div><strong>TVPS-4：</strong><span class="sync-badge-slot"></span></div>
-              <button type="button" class="mini-action-btn no-print" onclick="pullSingleToolFromNorm('TVPS-4', this)">📥 帶入 TVPS-4 計算結果</button>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" class="no-print">
+                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolIframeModal('TVPS-4', this)">🧮 開啟 TVPS-4 內嵌評估</button>
+                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('TVPS-4', this)">📥 帶入本機數據</button>
+              </div>
             </div>
             <table class="inner-table">
               <colgroup>
@@ -2338,6 +2745,7 @@
               <tr><td>視覺完形 (CLO)</td><td><input type="text" class="cell-input" data-field="clo_ss"></td><td><input type="text" class="cell-input" data-field="clo_pct"></td><td><input type="text" class="cell-input" data-field="clo_ae"></td><td><input type="text" class="cell-input" data-field="clo_desc"></td></tr>
               <tr><td>整體表現 (Overall)</td><td><input type="text" class="cell-input" data-field="tot_ss"></td><td><input type="text" class="cell-input" data-field="tot_pct"></td><td><input type="text" class="cell-input" data-field="tot_ae"></td><td><input type="text" class="cell-input" data-field="tot_desc"></td></tr>
             </table>
+            ${renderAnalysisSectionHTML('TVPS-4')}
           </div>`;
 
       case 'DEM':
@@ -2345,7 +2753,10 @@
           <div class="tool-section-wrap" data-tool-key="DEM">
             <div class="tool-header-line">
               <div><strong>DEM 發展性眼球運動測驗：</strong><span class="sync-badge-slot"></span></div>
-              <button type="button" class="mini-action-btn no-print" onclick="pullSingleToolFromNorm('DEM', this)">📥 帶入 DEM 計算結果</button>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;" class="no-print">
+                <button type="button" class="mini-action-btn" style="background:#f0fdf4;border-color:#86efac;color:#15803d;" onclick="openToolIframeModal('DEM', this)">🧮 開啟 DEM 內嵌評估</button>
+                <button type="button" class="mini-action-btn" onclick="pullSingleToolFromNorm('DEM', this)">📥 帶入本機數據</button>
+              </div>
             </div>
             <table class="inner-table">
               <colgroup>
@@ -2357,6 +2768,7 @@
               <tr><td>比率 (Ratio H/V)</td><td><input type="text" class="cell-input" data-field="ratio_val"></td><td><input type="text" class="cell-input" data-field="ratio_ss"></td><td><input type="text" class="cell-input" data-field="ratio_pct"></td><td><input type="text" class="cell-input" data-field="ratio_desc"></td></tr>
               <tr><td>錯誤數 (Errors)</td><td><input type="text" class="cell-input" data-field="err_val"></td><td><input type="text" class="cell-input" data-field="err_ss"></td><td><input type="text" class="cell-input" data-field="err_pct"></td><td><input type="text" class="cell-input" data-field="err_desc"></td></tr>
             </table>
+            ${renderAnalysisSectionHTML('DEM')}
           </div>`;
 
       default:
@@ -2434,7 +2846,8 @@
       });
       const chks = Array.from(wrap.querySelectorAll('.chk-item')).map(c => c.classList.contains('checked'));
       const sicoOther = wrap.querySelector('.sico-other')?.innerHTML || '';
-      savedToolsState[tKey] = { fields, chks, sicoOther };
+      const clinicalAnalysis = wrap.querySelector('.tool-clinical-analysis')?.innerHTML || '';
+      savedToolsState[tKey] = { fields, chks, sicoOther, clinicalAnalysis };
     });
 
     const selectedTools = Array.from(host.querySelectorAll('.tool-picker input[type="checkbox"]:checked')).map(cb => cb.value);
@@ -2458,6 +2871,9 @@
         if (wrap.querySelector('.sico-other')) {
           wrap.querySelector('.sico-other').innerHTML = st.sicoOther;
         }
+        if (wrap.querySelector('.tool-clinical-analysis') && st.clinicalAnalysis) {
+          wrap.querySelector('.tool-clinical-analysis').innerHTML = st.clinicalAnalysis;
+        }
       }
       toolContainer.appendChild(wrap);
     });
@@ -2467,7 +2883,7 @@
   }
 
   // =========================================================================
-  // 2. 常模計算分頁數據同步引擎
+  // 2. 本機常模數據標準化與「評估結果解釋及臨床分析」生成引擎
   // =========================================================================
   function readNormDataFromStorage(toolKey) {
     const keys = NORM_STORAGE_KEYS[toolKey] || [];
@@ -2477,7 +2893,7 @@
         try {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
-            if (toolKey === 'MABC-3' && k === 'ot_system_latest_report_v1' && parsed.tool && parsed.tool !== 'MABC-3') {
+            if (k === 'ot_system_latest_report_v1' && parsed.tool && parsed.tool !== toolKey) {
               continue;
             }
             return parsed;
@@ -2488,10 +2904,186 @@
     return null;
   }
 
+  function normalizeNormPayload(toolKey, normObj) {
+    const flatScores = Object.assign({}, normObj.scores || normObj.fields || normObj);
+
+    // 相容 MABC-3 / MABC-2 結構化 composites 物件
+    if (normObj.composites && typeof normObj.composites === 'object') {
+      const mapComp = (node, prefix) => {
+        if (!node) return;
+        if (node.standardScore !== undefined) flatScores[prefix + '_ss'] = node.standardScore;
+        if (node.ss !== undefined) flatScores[prefix + '_ss'] = node.ss;
+        if (node.percentile !== undefined) flatScores[prefix + '_pct'] = node.percentile;
+        if (node.pct !== undefined) flatScores[prefix + '_pct'] = node.pct;
+        if (node.zone !== undefined) flatScores[prefix + '_zone'] = node.zone;
+        if (node.level !== undefined || node.desc !== undefined) {
+          flatScores[prefix + '_desc'] = node.level || node.desc;
+        }
+      };
+      mapComp(normObj.composites.MD || normObj.composites.md, 'md');
+      mapComp(normObj.composites.AC || normObj.composites.ac, 'ac');
+      mapComp(normObj.composites.BL || normObj.composites.BAL || normObj.composites.bal, 'bal');
+      mapComp(normObj.composites.TMS || normObj.composites.TOT || normObj.composites.tot, 'tot');
+    }
+
+    // 相容 BOT-2 / BOT-3 結構化 composites
+    if (normObj.composites && (toolKey === 'BOT-2' || toolKey === 'BOT-3')) {
+      ['FMC', 'MC', 'BC', 'SA', 'TMC'].forEach(code => {
+        const node = normObj.composites[code] || normObj.composites[code.toLowerCase()];
+        if (!node) return;
+        const p = code.toLowerCase();
+        if (node.standardScore !== undefined) flatScores[p + '_ss'] = node.standardScore;
+        if (node.percentile !== undefined) flatScores[p + '_pct'] = node.percentile;
+        if (node.level || node.desc) flatScores[p + '_desc'] = node.level || node.desc;
+      });
+    }
+
+    // 相容 TVPS-4 結構化 subtests
+    if (normObj.subtests && toolKey === 'TVPS-4') {
+      ['DIS', 'MEM', 'SPA', 'CON', 'SEQ', 'FGR', 'CLO', 'TOT', 'OVERALL'].forEach(code => {
+        const node = normObj.subtests[code] || normObj.subtests[code.toLowerCase()];
+        if (!node) return;
+        const p = code === 'OVERALL' ? 'tot' : code.toLowerCase();
+        if (node.standardScore !== undefined) flatScores[p + '_ss'] = node.standardScore;
+        if (node.percentile !== undefined) flatScores[p + '_pct'] = node.percentile;
+        if (node.ageEquivalent !== undefined) flatScores[p + '_ae'] = node.ageEquivalent;
+        if (node.level || node.desc) flatScores[p + '_desc'] = node.level || node.desc;
+      });
+    }
+
+    const analysisText =
+      normObj.clinicalAnalysis ||
+      normObj.summaryPlain ||
+      normObj.summaryDetailed ||
+      normObj.analysis ||
+      '';
+
+    return {
+      flatScores,
+      analysisText,
+      checkedItems: normObj.checkedItems || normObj.selectedItems || null,
+      sicoOther: normObj.sicoOther || normObj.otherNote || ''
+    };
+  }
+
+  function buildClinicalAnalysisFromWrap(toolKey, wrap) {
+    if (!wrap) return '';
+
+    if (toolKey === 'SICO') {
+      const checked = Array.from(wrap.querySelectorAll('.chk-item.checked')).map(el => el.textContent.trim());
+      const otherText = (wrap.querySelector('.sico-other')?.innerText || '').trim();
+      if (checked.length === 0 && !otherText) {
+        return '個案於感覺統合臨床觀察中各項感覺調節與動作運用反應大致平穩，未見顯著感覺防禦或姿勢控制異常，建議持續於日常活動中觀察其多感官整合表現。';
+      }
+      const itemsStr = checked.length > 0 ? `顯示具「${checked.join('、')}」之感覺統合處理特徵` : '顯示特定感覺處理特徵';
+      const otherStr = otherText ? `，並伴隨${otherText}` : '';
+      return `綜合感覺統合臨床觀察（SICO）結果，個案${itemsStr}${otherStr}。上述感覺調節與姿勢動作運用表現易影響其課堂專注維持、精細操作穩定度及環境適應能力，建議透過系統化感覺統合與動作計劃訓練提升自我調節及日常功能表現。`;
+    }
+
+    const getF = (f) => (wrap.querySelector(`.cell-input[data-field="${f}"]`)?.value || '').trim();
+
+    if (toolKey === 'MABC-3' || toolKey === 'MABC-2') {
+      const md = [getF('md_ss') && `標準分${getF('md_ss')}`, getF('md_pct') && `百分等級${getF('md_pct')}`, getF('md_zone'), getF('md_desc')].filter(Boolean).join('/');
+      const ac = [getF('ac_ss') && `標準分${getF('ac_ss')}`, getF('ac_pct') && `百分等級${getF('ac_pct')}`, getF('ac_zone'), getF('ac_desc')].filter(Boolean).join('/');
+      const bal = [getF('bal_ss') && `標準分${getF('bal_ss')}`, getF('bal_pct') && `百分等級${getF('bal_pct')}`, getF('bal_zone'), getF('bal_desc')].filter(Boolean).join('/');
+      const tot = [getF('tot_ss') && `標準分${getF('tot_ss')}`, getF('tot_pct') && `百分等級${getF('tot_pct')}`, getF('tot_zone'), getF('tot_desc')].filter(Boolean).join('/');
+
+      const parts = [];
+      if (tot) parts.push(`整體動作協調總測試表現為【${tot}】`);
+      if (md) parts.push(`手部靈巧度（${md}）`);
+      if (ac) parts.push(`目標與接球（${ac}）`);
+      if (bal) parts.push(`靜動態平衡能力（${bal}）`);
+
+      if (parts.length === 0) {
+        return `已完成 ${toolKey} 兒童動作評估，請先填入各分項標準分與百分等級以生成具體臨床分析。`;
+      }
+      return `根據 ${toolKey} 標準化常模評估結果，個案${parts[0]}；分項表現方面：${parts.slice(1).join('、')}。臨床分析顯示個案在雙側上肢精細操控、手眼協調時序控制或核心姿勢穩定度方面仍具提升空間，建議針對弱項領域進行分級動作技巧及功能性日常任務訓練。`;
+    }
+
+    if (toolKey === 'BOT-3' || toolKey === 'BOT-2') {
+      const fmc = [getF('fmc_ss') && `標準分${getF('fmc_ss')}`, getF('fmc_pct') && `PR ${getF('fmc_pct')}`, getF('fmc_desc')].filter(Boolean).join('/');
+      const mc = [getF('mc_ss') && `標準分${getF('mc_ss')}`, getF('mc_pct') && `PR ${getF('mc_pct')}`, getF('mc_desc')].filter(Boolean).join('/');
+      const bc = [getF('bc_ss') && `標準分${getF('bc_ss')}`, getF('bc_pct') && `PR ${getF('bc_pct')}`, getF('bc_desc')].filter(Boolean).join('/');
+      const sa = [getF('sa_ss') && `標準分${getF('sa_ss')}`, getF('sa_pct') && `PR ${getF('sa_pct')}`, getF('sa_desc')].filter(Boolean).join('/');
+      const tmc = [getF('tmc_ss') && `標準分${getF('tmc_ss')}`, getF('tmc_pct') && `PR ${getF('tmc_pct')}`, getF('tmc_desc')].filter(Boolean).join('/');
+
+      const sub = [
+        fmc && `精細動作控制（${fmc}）`,
+        mc && `手部協調（${mc}）`,
+        bc && `身體協調（${bc}）`,
+        sa && `力量與敏捷（${sa}）`
+      ].filter(Boolean).join('、');
+
+      if (!tmc && !sub) {
+        return `已完成 ${toolKey} 動作精練度測驗，請先填入領域分數以生成臨床解釋。`;
+      }
+      return `根據 ${toolKey} 動作精練度常模結果，個案總動作合成（TMC）為【${tmc || '詳見上表'}】${sub ? `，各領域表現分別為：${sub}` : ''}。臨床分析提示個案在精細操作精準度、上下肢雙側協調及動作速度耐力之整合表現將直接影響書寫效率與體育活動參與，建議結合結構化精細動作與核心肌群協調訓練以提升功能性表現。`;
+    }
+
+    if (toolKey === 'TVPS-4') {
+      const mapItems = [
+        ['dis', '視覺區辨'], ['mem', '視覺記憶'], ['spa', '空間關係'],
+        ['con', '形狀恆常'], ['seq', '順序記憶'], ['fgr', '主題背景'], ['clo', '視覺完形']
+      ];
+      const details = mapItems.map(([k, lbl]) => {
+        const s = [getF(k + '_ss') && `SS ${getF(k + '_ss')}`, getF(k + '_pct') && `PR ${getF(k + '_pct')}`, getF(k + '_desc')].filter(Boolean).join('/');
+        return s ? `${lbl}（${s}）` : '';
+      }).filter(Boolean);
+      const tot = [getF('tot_ss') && `SS ${getF('tot_ss')}`, getF('tot_pct') && `PR ${getF('tot_pct')}`, getF('tot_desc')].filter(Boolean).join('/');
+
+      if (!tot && details.length === 0) {
+        return '已完成 TVPS-4 視覺知覺技巧測驗，請先填入分項數據以生成臨床分析。';
+      }
+      return `根據 TVPS-4 非動作視覺知覺測驗結果，個案整體視覺知覺表現為【${tot || '詳見上表'}】${details.length ? `；七項分測驗結果為：${details.join('、')}` : ''}。臨床分析顯示視覺空間辨識、記憶提取及背景干擾過濾能力與學業抄寫、字形結構掌握及閱讀搜尋效率密切相關，建議針對較弱之視知覺向度提供視覺線索提示與策略性認知訓練。`;
+    }
+
+    if (toolKey === 'DEM') {
+      const v = [getF('v_time') && `${getF('v_time')}秒`, getF('v_ss') && `SS ${getF('v_ss')}`, getF('v_desc')].filter(Boolean).join('/');
+      const h = [getF('h_time') && `${getF('h_time')}秒`, getF('h_ss') && `SS ${getF('h_ss')}`, getF('h_desc')].filter(Boolean).join('/');
+      const r = [getF('ratio_val') && `比率${getF('ratio_val')}`, getF('ratio_ss') && `SS ${getF('ratio_ss')}`, getF('ratio_desc')].filter(Boolean).join('/');
+      const e = [getF('err_val') && `錯誤${getF('err_val')}次`, getF('err_desc')].filter(Boolean).join('/');
+
+      if (!v && !h && !r) {
+        return '已完成 DEM 發展性眼球運動測驗，請先填入時間與比率數據以生成臨床分析。';
+      }
+      return `根據 DEM 發展性眼球運動測驗結果，個案垂直唸讀表現為【${v || '-'}】、水平掃視表現為【${h || '-'}】、水平/垂直時間比率為【${r || '-'}】${e ? `（${e}）` : ''}。臨床分析顯示眼球跳視（Saccadic）追蹤控制與快速自動命名能力會直接影響閱讀跳行漏字及遠近抄寫速度，建議配合眼球追視與視覺掃描訓練以強化視覺動作效率。`;
+    }
+
+    return '';
+  }
+
+  function autoGenerateClinicalAnalysis(toolKey, btnEl) {
+    const wrap = btnEl.closest('.tool-section-wrap');
+    if (!wrap) return;
+    const analysisEl = wrap.querySelector('.tool-clinical-analysis');
+    if (!analysisEl) return;
+
+    const generated = buildClinicalAnalysisFromWrap(toolKey, wrap);
+    if (generated) {
+      analysisEl.innerText = generated;
+      fitA4PagesToViewport();
+      scheduleAutoSave();
+    }
+  }
+
   function applyNormDataToToolWrap(wrap, toolKey, normObj) {
     if (!wrap || !normObj) return false;
-    const dataMap = normObj.scores || normObj.fields || normObj;
+    const normalized = normalizeNormPayload(toolKey, normObj);
+    const dataMap = normalized.flatScores;
     let filledCount = 0;
+
+    if (toolKey === 'SICO' && Array.isArray(normalized.checkedItems)) {
+      wrap.querySelectorAll('.chk-item').forEach(item => {
+        const label = item.textContent.trim();
+        const shouldCheck = normalized.checkedItems.includes(label);
+        item.classList.toggle('checked', shouldCheck);
+        if (shouldCheck) filledCount++;
+      });
+      if (normalized.sicoOther && wrap.querySelector('.sico-other')) {
+        wrap.querySelector('.sico-other').innerText = normalized.sicoOther;
+        filledCount++;
+      }
+    }
 
     wrap.querySelectorAll('.cell-input').forEach(inp => {
       const f = inp.dataset.field;
@@ -2501,30 +3093,66 @@
       }
     });
 
+    const analysisEl = wrap.querySelector('.tool-clinical-analysis');
+    if (analysisEl) {
+      if (normalized.analysisText) {
+        analysisEl.innerText = normalized.analysisText;
+        filledCount++;
+      } else if (filledCount > 0) {
+        analysisEl.innerText = buildClinicalAnalysisFromWrap(toolKey, wrap);
+      }
+    }
+
     if (filledCount > 0) {
       const badgeSlot = wrap.querySelector('.sync-badge-slot');
       if (badgeSlot) {
         const timeStr = normObj.updatedAt ? ` (${normObj.updatedAt})` : '';
-        badgeSlot.innerHTML = `<span class="sync-tag no-print">✓ 已同步常模數據${timeStr}</span>`;
+        badgeSlot.innerHTML = `<span class="sync-tag no-print">✓ 已從本機帶入數據${timeStr}</span>`;
       }
+      fitA4PagesToViewport();
       return true;
     }
     return false;
+  }
+
+  function syncSingleToolToHost(toolKey, targetHost = null, silent = true) {
+    const activeSec = document.querySelector('.doc-section.active');
+    const host = targetHost || activeSec?.querySelector('.dynamic-obs-tool-host');
+    if (!host) return false;
+
+    const normObj = readNormDataFromStorage(toolKey);
+    if (!normObj) return false;
+
+    const cb = host.querySelector(`.tool-picker input[value="${toolKey}"]`);
+    if (cb && !cb.checked) {
+      cb.checked = true;
+      renderHostObsAndTools(host);
+    }
+    const wrap = host.querySelector(`.tool-section-wrap[data-tool-key="${toolKey}"]`);
+    const ok = applyNormDataToToolWrap(wrap, toolKey, normObj);
+    if (ok && !isApplyingRemoteData) {
+      saveCaseToLocalBackup();
+      scheduleAutoSave();
+    }
+    return ok;
   }
 
   function pullSingleToolFromNorm(toolKey, btnEl) {
     const wrap = btnEl.closest('.tool-section-wrap');
     const normObj = readNormDataFromStorage(toolKey);
     if (!normObj) {
-      alert(`⚠️ 尚未在瀏覽器快取中找到「${toolKey}」的常模計算結果！\n\n請先開啟對應的 ${toolKey} 常模計算分頁並點擊「匯出／同步至病歷系統」，再回來點擊帶入。`);
+      alert(`⚠️ 尚未在本機快取中找到「${toolKey}」的評估數據！
+
+請點擊旁邊的「🧮 開啟 ${toolKey} 內嵌評估」完成計分後，系統將自動存儲本機並帶入此表格。`);
       return;
     }
     const ok = applyNormDataToToolWrap(wrap, toolKey, normObj);
     if (ok) {
-      alert(`✅ 已成功將最新 ${toolKey} 常模分數帶入報告表格！`);
+      saveCaseToLocalBackup();
+      alert(`✅ 已成功從本機將最新 ${toolKey} 評估數據及臨床分析填入報告！`);
       scheduleAutoSave();
     } else {
-      alert(`⚠️ 找到 ${toolKey} 資料紀錄，但欄位數值為空。`);
+      alert(`⚠️ 找到 ${toolKey} 本機紀錄，但欄位數值為空。`);
     }
   }
 
@@ -2539,28 +3167,28 @@
 
     const syncedTools = [];
     Object.keys(NORM_STORAGE_KEYS).forEach(toolKey => {
-      const normObj = readNormDataFromStorage(toolKey);
-      if (normObj) {
-        const cb = host.querySelector(`.tool-picker input[value="${toolKey}"]`);
-        if (cb && !cb.checked) {
-          cb.checked = true;
-          renderHostObsAndTools(host);
-        }
-        const wrap = host.querySelector(`.tool-section-wrap[data-tool-key="${toolKey}"]`);
-        if (applyNormDataToToolWrap(wrap, toolKey, normObj)) {
-          syncedTools.push(toolKey);
-        }
+      if (syncSingleToolToHost(toolKey, host, true)) {
+        syncedTools.push(toolKey);
       }
     });
 
     if (!silent) {
       if (syncedTools.length > 0) {
-        alert(`✅ 已成功從常模計算頁同步以下評估結果：\n• ${syncedTools.join('\n• ')}`);
+        alert(`✅ 已成功從本機快取帶入以下評估工具數據及臨床分析：
+• ${syncedTools.join('
+• ')}
+
+如需同步至雲端，請點擊「☁️ 上傳病歷至後端」。`);
       } else {
-        alert('ℹ️ 目前尚無新的常模計算結果可同步。\n\n提示：在 MABC-3 / BOT-2 / BOT-3 / TVPS-4 / DEM 常模計算頁面完成評估後，資料會自動同步至此病歷系統。');
+        alert('ℹ️ 本機目前尚無新的評估工具結果。
+
+提示：請在評估工具中點擊「🧮 開啟內嵌評估」完成測驗，數據會立即存儲本機並填入報告。');
       }
     }
-    if (syncedTools.length > 0) scheduleAutoSave();
+    if (syncedTools.length > 0) {
+      saveCaseToLocalBackup();
+      scheduleAutoSave();
+    }
   }
 
   window.addEventListener('storage', (e) => {
@@ -3087,7 +3715,7 @@
   }
 
   // =========================================================================
-  // 10. 病歷資料庫雲端即時自動儲存與 AES-256 加密序列化引擎
+  // 10. 病歷資料庫本機暫存、雲端即時自動儲存與 AES-256 加密序列化引擎
   // =========================================================================
   function serializeDynamicHost(host) {
     if (!host) return null;
@@ -3108,7 +3736,8 @@
       });
       const chks = Array.from(wrap.querySelectorAll('.chk-item')).map(c => c.classList.contains('checked'));
       const sicoOther = wrap.querySelector('.sico-other')?.innerHTML || '';
-      toolsData[tKey] = { fields, chks, sicoOther };
+      const clinicalAnalysis = wrap.querySelector('.tool-clinical-analysis')?.innerHTML || '';
+      toolsData[tKey] = { fields, chks, sicoOther, clinicalAnalysis };
     });
 
     return { selectedObs, selectedTools, obsTexts, toolsData };
@@ -3148,6 +3777,9 @@
         });
         if (wrap.querySelector('.sico-other') && st.sicoOther !== undefined) {
           wrap.querySelector('.sico-other').innerHTML = st.sicoOther;
+        }
+        if (wrap.querySelector('.tool-clinical-analysis') && st.clinicalAnalysis !== undefined) {
+          wrap.querySelector('.tool-clinical-analysis').innerHTML = st.clinicalAnalysis;
         }
       });
     }
@@ -3191,17 +3823,48 @@
     return payload;
   }
 
+  function saveCaseToLocalBackup() {
+    try {
+      const activeSec = document.querySelector('.doc-section.active');
+      const nameVal = (activeSec?.querySelector('.sync-name')?.value || document.querySelector('.sync-name')?.value || '').trim();
+      if (!nameVal) return;
+      const fullData = collectFullCasePayload();
+      const store = JSON.parse(localStorage.getItem(STORAGE_KEY_LOCAL_CASES) || '{}');
+      const key = currentCaseId || `local_${nameVal}_${fullData.academicYear}_${fullData.role}`;
+      store[key] = {
+        caseId: currentCaseId || key,
+        caseName: nameVal,
+        academicYear: fullData.academicYear,
+        specialty: fullData.role,
+        updatedAt: new Date().toISOString(),
+        data: fullData
+      };
+      localStorage.setItem(STORAGE_KEY_LOCAL_CASES, JSON.stringify(store));
+    } catch (e) {}
+  }
+
   function scheduleAutoSave() {
-    if (!currentSession || isApplyingRemoteData) return;
-    setSyncIndicator('saving', '⏳ 偵測到變更，即將自動加密存檔...');
+    if (isApplyingRemoteData) return;
+    saveCaseToLocalBackup();
+    if (!currentSession) return;
+    setSyncIndicator('saving', '⏳ 已存儲本機，即將加密上傳至後端...');
     if (autoSaveTimer) clearTimeout(autoSaveTimer);
     autoSaveTimer = setTimeout(() => {
       saveCurrentCase(true);
     }, 1800);
   }
 
+  function uploadCaseToBackend() {
+    saveCaseToLocalBackup();
+    saveCurrentCase(false);
+  }
+
   async function saveCurrentCase(isAuto = false) {
-    if (!currentSession) return;
+    saveCaseToLocalBackup();
+    if (!currentSession) {
+      if (!isAuto) alert('⚠️ 尚未登入雲端帳號，數據已安全暫存於本機瀏覽器！');
+      return;
+    }
 
     const activeSec = document.querySelector('.doc-section.active');
     const nameInput = activeSec?.querySelector('.sync-name') || document.querySelector('.sync-name');
@@ -3210,8 +3873,8 @@
     const specialty = document.getElementById('therapistAccountRole').value;
 
     if (!nameVal) {
-      if (!isAuto) alert('⚠️ 請先在報告中輸入「個案姓名」再儲存！');
-      setSyncIndicator('ok', '🔒 雲端加密待命 (輸入姓名即自動存檔)');
+      if (!isAuto) alert('⚠️ 請先在報告中輸入「個案姓名」再上傳至後端！');
+      setSyncIndicator('ok', '🔒 雲端加密待命 (輸入姓名即自動上傳)');
       return;
     }
 
@@ -3222,7 +3885,7 @@
     }
 
     isSavingInProgress = true;
-    setSyncIndicator('saving', '🔐 正在 AES-256 加密並寫入 Google Sheets...');
+    setSyncIndicator('saving', '🔐 正在 AES-256 加密並上傳至 Google Sheets 後端...');
 
     try {
       const selector = document.getElementById('caseSelector');
@@ -3265,16 +3928,16 @@
       await refreshCaseSelector(confirmedId);
 
       const nowTime = new Date().toLocaleTimeString('zh-Hant', { hour12: false });
-      setSyncIndicator('ok', `✅ 已加密同步至雲端 (${nowTime})`);
+      setSyncIndicator('ok', `✅ 已加密上傳至後端 (${nowTime})`);
 
       if (!isAuto) {
-        alert(`✅ 個案「${nameVal}」病歷已透過 AES-256 加密並儲存至 Google Sheets！`);
+        alert(`✅ 個案「${nameVal}」病歷（含評估表格與臨床分析）已透過 AES-256 加密並成功上傳至 Google Sheets 後端！`);
       }
     } catch (err) {
-      console.error('雲端儲存失敗:', err);
-      setSyncIndicator('error', '❌ 雲端同步失敗，請檢查網路');
+      console.error('雲端上傳失敗:', err);
+      setSyncIndicator('error', '❌ 後端上傳失敗（本機已備份）');
       if (!isAuto) {
-        alert('❌ 儲存至 Google Sheets 失敗：' + err.message);
+        alert('❌ 上傳至 Google Sheets 後端失敗（數據已安全保存於本機）：' + err.message);
       }
     } finally {
       isSavingInProgress = false;
@@ -3355,7 +4018,7 @@
     }
 
     currentCaseId = caseId;
-    setSyncIndicator('saving', '🔓 正在從雲端讀取並解密病歷...');
+    setSyncIndicator('saving', '🔓 正在從後端讀取並解密病歷...');
 
     try {
       const res = await callBackendApi({ action: 'getCase', caseId });
@@ -3409,7 +4072,7 @@
       setTimeout(() => {
         isApplyingRemoteData = false;
         fitA4PagesToViewport();
-        setSyncIndicator('ok', '🔒 已解密載入完成 (即時自動存檔中)');
+        setSyncIndicator('ok', '🔒 已解密載入完成 (即時自動同步中)');
       }, 150);
     } catch (err) {
       isApplyingRemoteData = false;
