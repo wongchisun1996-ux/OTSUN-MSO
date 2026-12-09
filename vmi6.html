@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VMI-6 視覺動作統整發展測驗常模系統</title>
+<style>
+  :root {
+    --nav-bg: #1e293b;
+    --primary: #0284c7;
+    --primary-hover: #0369a1;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #ef4444;
+    --success: #059669;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 頂部共用導航列 */
+  .navbar {
+    background: var(--nav-bg);
+    color: white;
+    padding: 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { font-size: 17px; font-weight: bold; color: #f8fafc; text-decoration: none; padding: 8px 0; }
+  .nav-links { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; }
+  .nav-links a {
+    color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 500;
+    padding: 5px 11px; border-radius: 6px; white-space: nowrap; transition: 0.2s;
+  }
+  .nav-links a:hover, .nav-links a.active { background: rgba(255,255,255,0.15); color: #ffffff; }
+
+  .main-container {
+    max-width: 1100px;
+    width: 100%;
+    margin: 20px auto 40px auto;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card-header h2 { margin: 0; font-size: 18px; color: var(--primary); }
+
+  /* 年齡設定區 */
+  .age-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font-size: 15px; outline: none; background: #fff; color: var(--text);
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(2,132,199,0.15);
+  }
+  .age-status-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: #0369a1;
+    font-weight: bold;
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+  }
+
+  /* 3項測驗輸入卡片 */
+  .subtest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .subtest-item {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.15s;
+  }
+  .subtest-item:focus-within { border-color: var(--primary); background: #f0f9ff; }
+  .subtest-info strong { display: block; font-size: 15px; color: #1e293b; margin-bottom: 2px; }
+  .subtest-info span { font-size: 12px; color: var(--muted); display: block; }
+
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .step-btn {
+    width: 34px; height: 38px; border: 1px solid #cbd5e1; background: #ffffff;
+    border-radius: 6px; font-size: 18px; font-weight: bold; color: #334155;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    user-select: none;
+  }
+  .step-btn:active { background: #e2e8f0; }
+  .stepper input {
+    width: 60px; height: 38px; text-align: center; font-size: 16px; font-weight: bold;
+    border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff;
+  }
+
+  .action-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 20px; border: none; border-radius: 9px;
+    font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.15s;
+  }
+  .btn-primary { background: var(--primary); color: white; flex: 1; min-width: 220px; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { background: #93c5fd; cursor: wait; }
+  .btn-ghost { background: #e2e8f0; color: #334155; }
+  .btn-ghost:hover { background: #cbd5e1; }
+
+  #resultSection { display: none; }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .kpi-box .kpi-label { font-size: 13px; color: #334155; font-weight: 700; margin-bottom: 6px; }
+  .kpi-box .kpi-val { font-size: 26px; font-weight: 800; color: var(--primary); }
+  .kpi-box .kpi-sub { font-size: 12px; color: #475569; margin-top: 4px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px; min-width: 600px; }
+  th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: center; }
+  th { background: #f1f5f9; color: #334155; font-weight: 700; }
+  td:first-child, th:first-child { text-align: left; }
+
+  .level-tag { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; }
+  .lvl-above { background: #dcfce7; color: #15803d; }
+  .lvl-avg { background: #e0f2fe; color: #0369a1; }
+  .lvl-below { background: #fef3c7; color: #b45309; }
+  .lvl-poor { background: #fee2e2; color: #b91c1c; }
+
+  .summary-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 15px;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    margin-bottom: 12px;
+    color: #1e293b;
+  }
+</style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="brand">常模與臨床輔助系統</a>
+    <div class="nav-links">
+      <a href="index.html">首頁</a>
+      <a href="soap.html">SOAP 病歷庫</a>
+      <a href="bot2.html">BOT-2</a>
+      <a href="vmi6.html" class="active">VMI-6</a>
+      <a href="pdms2.html">PDMS-2</a>
+      <a href="bot3.html">BOT-3</a>
+      <a href="tvps4.html">TVPS-4</a>
+      <a href="mabc2.html">MABC-2</a>
+      <a href="mabc3.html">MABC-3</a>
+      <a href="chexi.html">CHEXI</a>
+    </div>
+  </nav>
+
+  <!-- 供病歷系統讀取的標準化結果表（畫面隱藏；避免直接解析下方逐項明細表） -->
+  <table id="msoEmrTable" data-mso-canonical="1" style="display:none;" aria-hidden="true">
+    <tr>
+      <th>評核項目</th><th>原始分</th><th>標準分</th><th>百分位數</th><th>表現等級</th>
+    </tr>
+    <tr data-mso-row="VMI">
+      <td>視覺動作統整 (VMI)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="VP">
+      <td>視覺知覺測驗 (VP)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="MC">
+      <td>動作協調測驗 (MC)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+  </table>
+
+  <div class="main-container">
+    <!-- 步驟一：實足年齡與常模年齡組 -->
+    <div class="card">
+      <div class="card-header">
+        <h2>📅 1. 實足年齡 (CA) 與常模年齡組對照</h2>
+        <span style="font-size:12px; color:var(--muted);">支援 3歲0個月 至 17歲11個月（36–215 個月）</span>
+      </div>
+      <div class="age-grid">
+        <div class="form-group">
+          <label for="testDate">評估日期 (Test Date)</label>
+          <input type="date" id="testDate" onchange="calculateChronologicalAge()">
+        </div>
+        <div class="form-group">
+          <label for="birthDate">個案出生日期 (Birth Date)</label>
+          <input type="date" id="birthDate" onchange="calculateChronologicalAge()">
+        </div>
+        <div class="form-group">
+          <label for="manualAgeSelect">或直接指定常模年齡組</label>
+          <select id="manualAgeSelect" onchange="onManualAgeSelect()"></select>
+        </div>
+        <div class="form-group">
+          <label>目前套用年齡參數</label>
+          <div class="age-status-box" id="caDisplay">請選擇出生日期或指定年齡組</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步驟二：輸入 3 項原始分 -->
+    <div class="card">
+      <div class="card-header">
+        <h2>✏️ 2. 輸入 VMI-6 各測驗原始分 (Raw Score, 0–27 分)</h2>
+        <button class="btn" style="padding:6px 12px; font-size:13px; background:#f1f5f9; color:#475569;" onclick="resetAllScores()">↺ 全部歸零</button>
+      </div>
+
+      <div class="subtest-grid" id="subtestInputsContainer"></div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" id="calcBtn" onclick="queryVMI6Norms()">🔍 查詢雲端常模並生成評估報告</button>
+      </div>
+      <p id="errorMsg" style="color:var(--danger); font-size:13px; text-align:center; margin:10px 0 0 0;"></p>
+    </div>
+
+    <!-- 步驟三：常模換算結果與報告生成 -->
+    <div class="card" id="resultSection">
+      <div class="card-header">
+        <h2>📊 3. VMI-6 常模對照結果</h2>
+        <span style="font-size:13px; font-weight:bold; color:#0369a1; background:#e0f2fe; padding:4px 10px; border-radius:6px;">
+          套用常模：<span id="matchedAgeLabel"></span>
+        </span>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-label">視覺動作統整 (VMI)</div>
+          <div class="kpi-val" id="kpi_VMI">-</div>
+          <div class="kpi-sub" id="kpiSub_VMI">-</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">視覺知覺補充測驗 (VP)</div>
+          <div class="kpi-val" id="kpi_VP">-</div>
+          <div class="kpi-sub" id="kpiSub_VP">-</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">動作協調補充測驗 (MC)</div>
+          <div class="kpi-val" id="kpi_MC">-</div>
+          <div class="kpi-sub" id="kpiSub_MC">-</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>測驗項目</th>
+              <th>原始分 (Raw)</th>
+              <th>標準分 (Standard)</th>
+              <th>量表分 (Scaled)</th>
+              <th>百分等級 (PR)</th>
+              <th>年齡當量 (AE)</th>
+              <th>表現水平判定</th>
+            </tr>
+          </thead>
+          <tbody id="resultTableBody"></tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size:15px; margin:14px 0 8px 0;">📝 臨床病歷摘要（可直接貼入 SOAP 系統）：</h3>
+      <div class="summary-box" id="clinicalSummaryText"></div>
+      <div class="action-row" style="margin-top:0;">
+        <button class="btn" style="background:var(--success); color:white; flex:1;" onclick="copyReport(false)">📋 複製臨床文字摘要</button>
+        <button class="btn btn-ghost" onclick="copyReport(true)">📊 複製含分數明細完整版</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// 1. 讀取登入狀態（支援主頁 iframe 內嵌與單獨開啟，不強制跳轉）
+const SESSION_KEY = "ot_system_auth_session_v1";
+let sessionData = {};
+try {
+  sessionData = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
+} catch (e) {
+  sessionData = {};
+}
+
+// 2. 已綁定你的 VMI-6 雲端資料庫 Apps Script 網址
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyCNsPsowgdRFiNzZri-LJGQs8U6230GT7oyDvTi8GPiSI0hHSXLWrnn_e7ywLEXoYFPQ/exec";
+
+const TESTS = [
+  { code: "VMI", zh: "1. 視覺動作統整 (VMI)", en: "Visual-Motor Integration (仿畫幾何圖形)" },
+  { code: "VP", zh: "2. 視覺知覺測驗 (VP)", en: "Visual Perception (純視覺辨識配對)" },
+  { code: "MC", zh: "3. 動作協調測驗 (MC)", en: "Motor Coordination (軌跡內運筆連線)" }
+];
+
+// 內建標準年齡當量表 (VMI6_AgeEquiv 原始分 0-27 對照)
+const AGE_EQUIVALENTS = {
+  0:  { VMI: "<2-0", VP: "<3-0", MC: "<3-0" },
+  1:  { VMI: "2-0",  VP: "<3-0", MC: "<3-0" },
+  2:  { VMI: "2-6",  VP: "<3-0", MC: "<3-0" },
+  3:  { VMI: "2-9",  VP: "<3-0", MC: "<3-0" },
+  4:  { VMI: "2-11", VP: "<3-0", MC: "<3-0" },
+  5:  { VMI: "3-1",  VP: "<3-0", MC: "<3-0" },
+  6:  { VMI: "3-6",  VP: "<3-0", MC: "<3-0" },
+  7:  { VMI: "3-10", VP: "3-0",  MC: "3-1" },
+  8:  { VMI: "4-2",  VP: "3-5",  MC: "3-5" },
+  9:  { VMI: "4-6",  VP: "3-9",  MC: "3-9" },
+  10: { VMI: "4-10", VP: "4-0",  MC: "4-1" },
+  11: { VMI: "5-2",  VP: "4-5",  MC: "4-6" },
+  12: { VMI: "5-6",  VP: "4-9",  MC: "4-10" },
+  13: { VMI: "5-10", VP: "5-1",  MC: "5-2" },
+  14: { VMI: "6-2",  VP: "5-7",  MC: "5-7" },
+  15: { VMI: "6-6",  VP: "6-1",  MC: "6-0" },
+  16: { VMI: "7-0",  VP: "6-6",  MC: "6-4" },
+  17: { VMI: "7-6",  VP: "7-0",  MC: "6-9" },
+  18: { VMI: "8-1",  VP: "7-8",  MC: "7-3" },
+  19: { VMI: "8-9",  VP: "8-3",  MC: "7-11" },
+  20: { VMI: "9-6",  VP: "8-11", MC: "8-6" },
+  21: { VMI: "10-3", VP: "9-8",  MC: "9-2" },
+  22: { VMI: "11-3", VP: "10-6", MC: "10-0" },
+  23: { VMI: "12-3", VP: "11-9", MC: "11-2" },
+  24: { VMI: "14-0", VP: "12-11",MC: "12-9" },
+  25: { VMI: ">14-0",VP: "14-2", MC: "15-6" },
+  26: { VMI: ">14-0",VP: ">14-2",MC: ">15-6" },
+  27: { VMI: ">14-0",VP: ">14-2",MC: ">15-6" }
+};
+
+let activeAgeState = null;
+let lastSummaryPlain = "";
+let lastSummaryDetailed = "";
+
+window.addEventListener("DOMContentLoaded", () => {
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("testDate").value = today;
+  populateAgeDropdown();
+  renderSubtestInputs();
+});
+
+// 自動產生 36-37 月至 214-215 月共 90 個常模區間選項
+function populateAgeDropdown() {
+  const sel = document.getElementById("manualAgeSelect");
+  let html = `<option value="">-- 依上方日期自動計算 --</option>`;
+  for (let m = 36; m <= 214; m += 2) {
+    const y1 = Math.floor(m / 12), m1 = m % 12;
+    const y2 = Math.floor((m + 1) / 12), m2 = (m + 1) % 12;
+    html += `<option value="${m}">${y1}歲${m1}個月 - ${y2}歲${m2}個月 (${m}-${m+1}月)</option>`;
+  }
+  sel.innerHTML = html;
+}
+
+function renderSubtestInputs() {
+  const container = document.getElementById("subtestInputsContainer");
+  container.innerHTML = TESTS.map(t => `
+    <div class="subtest-item">
+      <div class="subtest-info">
+        <strong>${t.zh}</strong>
+        <span>${t.en}</span>
+      </div>
+      <div class="stepper">
+        <button type="button" class="step-btn" onclick="stepScore('${t.code}', -1)">−</button>
+        <input type="number" id="raw_${t.code}" min="0" max="27" value="0" onfocus="this.select()">
+        <button type="button" class="step-btn" onclick="stepScore('${t.code}', 1)">+</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function stepScore(code, delta) {
+  const input = document.getElementById("raw_" + code);
+  let val = parseInt(input.value, 10);
+  if (isNaN(val)) val = 0;
+  val = Math.max(0, Math.min(27, val + delta));
+  input.value = val;
+}
+
+function resetAllScores() {
+  TESTS.forEach(t => { document.getElementById("raw_" + t.code).value = 0; });
+  document.getElementById("resultSection").style.display = "none";
+}
+
+function calculateChronologicalAge() {
+  document.getElementById("manualAgeSelect").value = "";
+  const testStr = document.getElementById("testDate").value;
+  const birthStr = document.getElementById("birthDate").value;
+  const display = document.getElementById("caDisplay");
+
+  if (!testStr || !birthStr) {
+    activeAgeState = null;
+    display.textContent = "請選擇出生日期或指定年齡組";
+    return;
+  }
+
+  const tParts = testStr.split("-").map(Number);
+  const bParts = birthStr.split("-").map(Number);
+
+  let y = tParts[0] - bParts[0];
+  let m = tParts[1] - bParts[1];
+  let d = tParts[2] - bParts[2];
+
+  if (d < 0) { d += 30; m -= 1; }
+  if (m < 0) { m += 12; y -= 1; }
+
+  if (y < 0) {
+    activeAgeState = null;
+    display.textContent = "❌ 評估日期不可早於出生日期";
+    return;
+  }
+
+  const totalMonths = y * 12 + m;
+  activeAgeState = {
+    totalMonths,
+    label: `${y} 歲 ${m} 個月 ${d} 天`,
+    isManual: false
+  };
+  display.textContent = `實足年齡：${y} 歲 ${m} 個月 ${d} 天（${totalMonths} 個月）`;
+}
+
+function onManualAgeSelect() {
+  const sel = document.getElementById("manualAgeSelect");
+  const display = document.getElementById("caDisplay");
+  if (!sel.value) {
+    calculateChronologicalAge();
+    return;
+  }
+  const totalMonths = parseInt(sel.value, 10);
+  const optText = sel.options[sel.selectedIndex].text;
+  activeAgeState = {
+    totalMonths,
+    label: optText,
+    isManual: true
+  };
+  display.textContent = `手動指定：${optText}`;
+}
+
+function callGAS(payload) {
+  return new Promise((resolve, reject) => {
+    const callbackName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    const params = new URLSearchParams();
+    params.append("callback", callbackName);
+    for (const key in payload) params.append(key, payload[key]);
+
+    const script = document.createElement("script");
+    const timer = setTimeout(() => { cleanup(); reject(new Error("查詢逾時，請檢查網路或 Apps Script 部署狀態")); }, 15000);
+    function cleanup() { clearTimeout(timer); delete window[callbackName]; if (script.parentNode) script.parentNode.removeChild(script); }
+    window[callbackName] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error("無法連線至 VMI-6 雲端資料庫")); };
+    script.src = `${GAS_API_URL}?${params.toString()}`;
+    document.body.appendChild(script);
+  });
+}
+
+// VMI-6 成就水準分級（甚優 ≥133、優 118-132、普通 87-117、弱 68-86、甚弱 <68）
+function getVMI6AchievementLevel(std) {
+  const n = parseInt(std, 10);
+  if (isNaN(n)) return { label: "-", cls: "lvl-avg" };
+  if (n >= 133) return { label: "甚優 (Very High)", cls: "lvl-above" };
+  if (n >= 118) return { label: "優 (High)", cls: "lvl-above" };
+  if (n >= 87)  return { label: "普通 (Average)", cls: "lvl-avg" };
+  if (n >= 68)  return { label: "弱 (Low)", cls: "lvl-below" };
+  return { label: "甚弱 (Very Low)", cls: "lvl-poor" };
+}
+
+async function queryVMI6Norms() {
+  const errEl = document.getElementById("errorMsg");
+  errEl.textContent = "";
+
+  if (!activeAgeState) {
+    errEl.textContent = "❌ 請先輸入「出生日期」或從下拉選單指定常模年齡組！";
+    return;
+  }
+
+  if (activeAgeState.totalMonths < 36 || activeAgeState.totalMonths > 215) {
+    errEl.textContent = "❌ 目前常模資料庫支援 3歲0個月 至 17歲11個月（36–215 個月）";
+    return;
+  }
+
+  const payload = { action: "calcVMI6", totalMonths: activeAgeState.totalMonths };
+
+  for (const t of TESTS) {
+    const val = parseInt(document.getElementById("raw_" + t.code).value, 10);
+    if (isNaN(val) || val < 0 || val > 27) {
+      errEl.textContent = `❌ ${t.zh} 原始分必須介於 0 至 27 分之間`;
+      return;
+    }
+    payload[t.code] = val;
+  }
+
+  const btn = document.getElementById("calcBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ 正在對照 VMI-6 雲端常模...";
+
+  try {
+    const res = await callGAS(payload);
+    if (res.status !== "success") {
+      errEl.textContent = "❌ " + res.message;
+      return;
+    }
+    renderResult(res);
+  } catch (e) {
+    errEl.textContent = "❌ " + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔍 查詢雲端常模並生成評估報告";
+  }
+}
+
+let lastVmi6Result = null;
+
+function renderResult(res) {
+  lastVmi6Result = res;
+  document.getElementById("resultSection").style.display = "block";
+  document.getElementById("matchedAgeLabel").textContent = res.ageGroup;
+
+  const tbody = document.getElementById("resultTableBody");
+  tbody.innerHTML = "";
+  const detailLines = [];
+
+  TESTS.forEach(t => {
+    const item = res.results[t.code];
+    const lvl = getVMI6AchievementLevel(item.standard);
+    const ae = (AGE_EQUIVALENTS[item.raw] && AGE_EQUIVALENTS[item.raw][t.code]) ? AGE_EQUIVALENTS[item.raw][t.code] : "-";
+
+    document.getElementById("kpi_" + t.code).textContent = item.standard;
+    document.getElementById("kpiSub_" + t.code).innerHTML = `PR ${item.percentile}｜<span class="level-tag ${lvl.cls}">${lvl.label}</span>`;
+
+    detailLines.push(`  - ${t.zh}：原始分 ${item.raw}/27｜標準分 ${item.standard}｜量表分 ${item.scaled}｜PR ${item.percentile}｜年齡當量 ${ae}（${lvl.label}）`);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${t.zh}</strong></td>
+      <td>${item.raw} / 27</td>
+      <td><strong style="font-size:15px;">${item.standard}</strong></td>
+      <td>${item.scaled}</td>
+      <td>${item.percentile}</td>
+      <td>${ae}</td>
+      <td><span class="level-tag ${lvl.cls}">${lvl.label}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // 臨床差異分析（VMI vs VP vs MC，以 87 分為普通下限）
+  const vmiStd = parseInt(res.results.VMI.standard, 10);
+  const vpStd = parseInt(res.results.VP.standard, 10);
+  const mcStd = parseInt(res.results.MC.standard, 10);
+
+  let clinicalNote = "";
+  if (!isNaN(vmiStd) && !isNaN(vpStd) && !isNaN(mcStd)) {
+    if (vmiStd < 87 && vpStd >= 87 && mcStd >= 87) {
+      clinicalNote = "臨床分析顯示個案單純視覺辨識（VP）與手部運筆控制（MC）皆達普通水平，但兩者整合輸出（VMI）偏弱，提示核心困難在於「視覺－動作整合協調能力」。";
+    } else if (vpStd < 87 && mcStd >= 87) {
+      clinicalNote = "臨床分析顯示個案視覺知覺辨識（VP）相對較弱，可能連帶影響圖形仿畫的空間結構判斷。";
+    } else if (mcStd < 87 && vpStd >= 87) {
+      clinicalNote = "臨床分析顯示個案視覺知覺（VP）達標，但精細動作協調與運筆控制（MC）較弱，提示動作執行層面為主要限制因素。";
+    } else if (vmiStd >= 87 && vpStd >= 87 && mcStd >= 87) {
+      clinicalNote = "整體視覺動作統整、視覺知覺辨識及手部動作協調三項能力均達同齡普通或以上水平。";
+    }
+  }
+
+  const ageDesc = activeAgeState.isManual
+    ? `對照常模年齡組（${res.ageGroup}）`
+    : `個案實足年齡 ${activeAgeState.label}，對照常模年齡組（${res.ageGroup}）`;
+
+  const vmiLvl = getVMI6AchievementLevel(vmiStd).label;
+  const vpLvl = getVMI6AchievementLevel(vpStd).label;
+  const mcLvl = getVMI6AchievementLevel(mcStd).label;
+
+  let plain = `【Beery-Buktenica 視覺動作統整發展測驗第六版 (Beery VMI-6)】\n`;
+  plain += `${ageDesc}，各項表現如下：\n`;
+  plain += `• 視覺動作統整 (VMI)：標準分 ${res.results.VMI.standard}（PR ${res.results.VMI.percentile}），成就水準屬「${vmiLvl}」。\n`;
+  plain += `• 視覺知覺測驗 (VP)：標準分 ${res.results.VP.standard}（PR ${res.results.VP.percentile}），成就水準屬「${vpLvl}」。\n`;
+  plain += `• 動作協調測驗 (MC)：標準分 ${res.results.MC.standard}（PR ${res.results.MC.percentile}），成就水準屬「${mcLvl}」。`;
+  if (clinicalNote) plain += `\n• 評估分析：${clinicalNote}`;
+
+  lastSummaryPlain = plain;
+  lastSummaryDetailed = plain + `\n\n【各項原始與轉換分數明細】\n` + detailLines.join("\n");
+
+  document.getElementById("clinicalSummaryText").textContent = lastSummaryPlain;
+  if (window.MSO_VMI6 && window.MSO_VMI6.publish) window.MSO_VMI6.publish();
+  document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
+}
+
+async function copyReport(isDetailed) {
+  const text = isDetailed ? lastSummaryDetailed : lastSummaryPlain;
+  try {
+    await navigator.clipboard.writeText(text);
+    alert(isDetailed ? "✅ 已複製含分數明細的完整報告！" : "✅ 已複製臨床文字摘要！可直接貼入 SOAP 病歷庫。");
+  } catch (e) {
+    alert("複製失敗，請手動選取文字複製。");
+  }
+}
+</script>
+
+<script>
+/* ============================================================
+ * 病歷系統整合層（VMI-6）
+ * - 自動接收或偵測主頁（index.html）之個案姓名、出生日期、評估日期並換算實足年齡
+ * - 查詢完成後寫入 mso_norm_sync_VMI-6
+ * - 以 postMessage 回傳標準化 rows 給 iframe 父頁
+ * - 同步隱藏的標準表 (#msoEmrTable)，供同源 DOM 擷取
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var TOOL_KEY = 'VMI-6';
+  var SYNC_KEY = 'mso_norm_sync_VMI-6';
+  var msoLastPayload = null;
+  var msoLastPatientName = '';
+
+  function msoNum(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim().replace(/[%％]/g, '').replace(/^[<≤]/, '').replace(/^[>≥]/, '');
+    var m = s.match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : null;
+  }
+
+  function msoAchievementLevel(std) {
+    try {
+      var lv = getVMI6AchievementLevel(std);
+      return lv && lv.label && lv.label !== '-' ? lv.label : '';
+    } catch (e) { return ''; }
+  }
+
+  function msoBuildRows() {
+    if (typeof lastVmi6Result === 'undefined' || !lastVmi6Result || !lastVmi6Result.results) return null;
+    var res = lastVmi6Result;
+    var rows = {};
+
+    ['VMI', 'VP', 'MC'].forEach(function (code) {
+      var item = res.results[code];
+      if (!item) return;
+      var out = {};
+      if (item.raw !== undefined && item.raw !== null && String(item.raw) !== '-') {
+        out.raw = String(item.raw);
+      }
+      if (msoNum(item.standard) !== null) {
+        out.std = String(item.standard);
+      }
+      if (item.percentile !== undefined && item.percentile !== null && String(item.percentile).trim() !== '' && String(item.percentile) !== '-') {
+        out.pct = String(item.percentile);
+      }
+      if (item.scaled !== undefined && item.scaled !== null && String(item.scaled) !== '-') {
+        out.scaled = String(item.scaled);
+      }
+      if (typeof AGE_EQUIVALENTS !== 'undefined' && AGE_EQUIVALENTS[item.raw] && AGE_EQUIVALENTS[item.raw][code]) {
+        out.ae = String(AGE_EQUIVALENTS[item.raw][code]);
+      }
+      var lv = msoAchievementLevel(item.standard);
+      if (lv) out.desc = lv;
+      if (Object.keys(out).length) rows[code] = out;
+    });
+
+    return Object.keys(rows).length ? rows : null;
+  }
+
+  function msoSyncTable(rows) {
+    var table = document.getElementById('msoEmrTable');
+    if (!table || !rows) return;
+    ['VMI', 'VP', 'MC'].forEach(function (key) {
+      var tr = table.querySelector('tr[data-mso-row="' + key + '"]');
+      if (!tr) return;
+      var data = rows[key] || {};
+      ['raw', 'std', 'pct', 'desc'].forEach(function (col) {
+        var cell = tr.querySelector('[data-mso-col="' + col + '"]');
+        if (cell) cell.textContent = (data[col] === undefined || data[col] === null) ? '' : String(data[col]);
+      });
+    });
+  }
+
+  function msoBuildPayload() {
+    var rows = msoBuildRows();
+    if (!rows) return null;
+
+    var dobEl = document.getElementById('birthDate');
+    var testEl = document.getElementById('testDate');
+
+    return {
+      tool: TOOL_KEY,
+      toolKey: TOOL_KEY,
+      version: '2.0.0',
+      savedAt: new Date().toISOString(),
+      rows: rows,
+      patient: {
+        name: msoLastPatientName || '',
+        dob: dobEl ? dobEl.value : '',
+        testDate: testEl ? testEl.value : ''
+      },
+      ageGroup: (typeof lastVmi6Result !== 'undefined' && lastVmi6Result && lastVmi6Result.ageGroup) ? lastVmi6Result.ageGroup : '',
+      ageLabel: (typeof activeAgeState !== 'undefined' && activeAgeState) ? activeAgeState.label : '',
+      summary: (typeof lastSummaryDetailed === 'string' && lastSummaryDetailed) ? lastSummaryDetailed : (typeof lastSummaryPlain === 'string' ? lastSummaryPlain : '')
+    };
+  }
+
+  function msoSend(payload, requestId) {
+    if (!payload || !window.parent || window.parent === window) return;
+    try {
+      window.parent.postMessage({
+        type: 'MSO_EMR_RESULT',
+        requestId: requestId || '',
+        tool: TOOL_KEY,
+        rows: payload.rows,
+        savedAt: payload.savedAt,
+        patient: payload.patient,
+        summary: payload.summary,
+        url: location.href
+      }, '*');
+    } catch (e) {}
+  }
+
+  function msoPublish(requestId) {
+    var payload = msoBuildPayload();
+    if (!payload) {
+      if (msoLastPayload) msoSend(msoLastPayload, requestId);
+      return msoLastPayload;
+    }
+
+    msoLastPayload = payload;
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify(payload)); } catch (e) {}
+    msoSyncTable(payload.rows);
+    msoSend(payload, requestId);
+    return payload;
+  }
+
+  function normalizeIsoDate(raw) {
+    if (!raw) return '';
+    var s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var m1 = s.match(/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/);
+    if (m1) return m1[1] + '-' + m1[2].padStart(2, '0') + '-' + m1[3].padStart(2, '0');
+    var m2 = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (m2) return m2[3] + '-' + m2[2].padStart(2, '0') + '-' + m2[1].padStart(2, '0');
+    return '';
+  }
+
+  function msoApplyPatientPrefill(info) {
+    if (!info || typeof info !== 'object') return false;
+    var updated = false;
+
+    var dob = normalizeIsoDate(info.dob || info.birthDate || info['sync-dob']);
+    var testDate = normalizeIsoDate(info.testDate || info.evalDate || info['sync-evaldate']);
+    var name = (info.name || info.caseName || info['sync-name'] || '').trim();
+
+    if (name) msoLastPatientName = name;
+
+    var dobEl = document.getElementById('birthDate');
+    var testEl = document.getElementById('testDate');
+
+    if (testDate && testEl && testEl.value !== testDate) {
+      testEl.value = testDate;
+      updated = true;
+    }
+    if (dob && dobEl && dobEl.value !== dob) {
+      dobEl.value = dob;
+      updated = true;
+    }
+
+    if (updated && typeof calculateChronologicalAge === 'function') {
+      calculateChronologicalAge();
+    }
+    return updated;
+  }
+
+  function findFirstFilledValue(doc, selector) {
+    if (!doc) return '';
+    var activeContainer = doc.querySelector('.tab-pane.active, .tab-panel.active, .section-panel.active, .report-section.active');
+    if (activeContainer) {
+      var elInActive = activeContainer.querySelector(selector);
+      if (elInActive && elInActive.value && elInActive.value.trim()) return elInActive.value.trim();
+    }
+    var all = doc.querySelectorAll(selector);
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].value && all[i].value.trim()) return all[i].value.trim();
+    }
+    return '';
+  }
+
+  function msoAutoDetectFromHost() {
+    // 1. 優先檢查 URL Query 參數
+    try {
+      var sp = new URLSearchParams(window.location.search);
+      if (sp.get('dob') || sp.get('birthDate') || sp.get('name') || sp.get('caseName')) {
+        msoApplyPatientPrefill({
+          dob: sp.get('dob') || sp.get('birthDate'),
+          testDate: sp.get('testDate') || sp.get('evalDate'),
+          name: sp.get('name') || sp.get('caseName')
+        });
+        return;
+      }
+    } catch (e) {}
+
+    // 2. 內嵌於同網域 index.html iframe 時，直接讀取父頁的 .sync-dob、.sync-evaldate 與 .sync-name
+    if (window.parent && window.parent !== window) {
+      try {
+        var pDoc = window.parent.document;
+        var dobVal = findFirstFilledValue(pDoc, '.sync-dob, #sync-dob');
+        var evalVal = findFirstFilledValue(pDoc, '.sync-evaldate, #sync-evaldate');
+        var nameVal = findFirstFilledValue(pDoc, '.sync-name, #caseName');
+
+        if (dobVal || evalVal || nameVal) {
+          msoApplyPatientPrefill({
+            dob: dobVal,
+            testDate: evalVal,
+            name: nameVal
+          });
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // 3. 檢查 localStorage 暫存
+    try {
+      var raw = localStorage.getItem('mso_emr_patient') || localStorage.getItem(SYNC_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        msoApplyPatientPrefill(parsed.patient || parsed);
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('message', function (ev) {
+    if (ev.source !== window.parent) return;
+    var d = ev.data;
+    if (!d) return;
+
+    if (d.type === 'MSO_EMR_INIT' || d.type === 'MSO_EMR_PATIENT' || d.type === 'MSO_EMR_PREFILL') {
+      msoApplyPatientPrefill(d.patient || d);
+      return;
+    }
+
+    if (d.type === 'MSO_EMR_REQUEST') {
+      if (d.tool && d.tool !== TOOL_KEY) return;
+      if (d.patient) msoApplyPatientPrefill(d.patient);
+      msoPublish(d.requestId);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(msoAutoDetectFromHost, 50);
+    });
+  } else {
+    setTimeout(msoAutoDetectFromHost, 50);
+  }
+
+  // 讓主頁或除錯工具可直接呼叫
+  window.MSO_VMI6 = {
+    version: '2.1.0',
+    tool: TOOL_KEY,
+    prefill: msoApplyPatientPrefill,
+    build: msoBuildRows,
+    publish: msoPublish,
+    getLast: function () { return msoLastPayload; }
+  };
+})();
+</script>
+</body>
+</html>
