@@ -2127,11 +2127,11 @@
     </div>
     <div class="settings-body">
       <label for="cloudUrlInput">Apps Script Web App 網址（結尾須為 /exec）</label>
-      <input type="url" id="cloudUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
-      <div class="settings-note">在 Apps Script「部署 → 管理部署」複製 Web App 網址；執行身分選「我」，存取權限選「任何人」。</div>
+      <input type="url" id="cloudUrlInput" value="https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
+      <div class="settings-note">已內建本專案預設 Web App 網址；如需更換，可在 Apps Script「部署 → 管理部署」複製新網址。</div>
 
       <label for="cloudTokenInput">存取 Token</label>
-      <input type="text" id="cloudTokenInput" placeholder="與 Apps Script 指令碼屬性 MSO_TOKEN 一致" autocomplete="off">
+      <input type="text" id="cloudTokenInput" value="MSO-7f3k9x2a8c1d4e7A" placeholder="與 Apps Script 指令碼屬性 MSO_TOKEN 一致" autocomplete="off">
       <div class="settings-note">Token 只存於本機瀏覽器，用於阻擋未授權寫入；請在 Apps Script 專案設定 → 指令碼屬性新增 <b>MSO_TOKEN</b>。</div>
 
       <div id="cloudTestResult" class="settings-result"></div>
@@ -2149,6 +2149,7 @@
     <div class="modal-foot">
       <span>Token 與網址只儲存在此裝置的 localStorage</span>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="tm-btn" onclick="resetBackendSettingsToDefault()">↺ 恢復預設</button>
         <button type="button" class="tm-btn" onclick="testCloudConnection()">🔌 測試連線</button>
         <button type="button" class="tm-btn primary" onclick="saveBackendSettings()">💾 儲存設定</button>
       </div>
@@ -2300,7 +2301,7 @@
       kind: 'table',
       title: '兒童動作評估套組第三版 (MABC-3)',
       short: 'MABC-3',
-      url: 'mabc3/index.html',
+      url: 'mabc3.html',
       family: 'mabc',
       overall: 'TOTAL',
       cols: [['raw', '原始分 / 項目分'], ['std', '標準分'], ['pct', '百分位數'], ['desc', '表現等級']],
@@ -4034,17 +4035,30 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
+  const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec';
+  const DEFAULT_CLOUD_TOKEN = 'MSO-7f3k9x2a8c1d4e7A';
 
   function getCloudConfig() {
+    const savedUrl = (localStorage.getItem('mso_cloud_url') || '').trim();
+    const savedToken = (localStorage.getItem('mso_cloud_token') || '').trim();
     return {
-      url: (localStorage.getItem('mso_cloud_url') || '').trim(),
-      token: (localStorage.getItem('mso_cloud_token') || '').trim()
+      url: savedUrl || DEFAULT_CLOUD_URL,
+      token: savedToken || DEFAULT_CLOUD_TOKEN
     };
   }
 
   function setCloudConfig(url, token) {
-    localStorage.setItem('mso_cloud_url', (url || '').trim());
-    localStorage.setItem('mso_cloud_token', (token || '').trim());
+    localStorage.setItem('mso_cloud_url', (url || '').trim() || DEFAULT_CLOUD_URL);
+    localStorage.setItem('mso_cloud_token', (token || '').trim() || DEFAULT_CLOUD_TOKEN);
+  }
+
+  function resetBackendSettingsToDefault() {
+    localStorage.removeItem('mso_cloud_url');
+    localStorage.removeItem('mso_cloud_token');
+    document.getElementById('cloudUrlInput').value = DEFAULT_CLOUD_URL;
+    document.getElementById('cloudTokenInput').value = DEFAULT_CLOUD_TOKEN;
+    document.getElementById('cloudTestResult').textContent = '✅ 已恢復為本專案預設 Web App 網址與 Token。';
+    updateCloudBadge('ready', '雲端已設定');
   }
 
   function cloudConfigured() {
