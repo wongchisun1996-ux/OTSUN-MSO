@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDMS-2 皮巴迪動作發展量表第二版常模系統</title>
+<style>
+  :root {
+    --nav-bg: #1e293b;
+    --primary: #0d9488;
+    --primary-hover: #0f766e;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #ef4444;
+    --success: #059669;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .navbar {
+    background: var(--nav-bg);
+    color: white;
+    padding: 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { font-size: 17px; font-weight: bold; color: #f8fafc; text-decoration: none; padding: 8px 0; }
+  .nav-links { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; }
+  .nav-links a {
+    color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 500;
+    padding: 5px 11px; border-radius: 6px; white-space: nowrap; transition: 0.2s;
+  }
+  .nav-links a:hover, .nav-links a.active { background: rgba(255,255,255,0.15); color: #ffffff; }
+
+  .main-container {
+    max-width: 1120px;
+    width: 100%;
+    margin: 20px auto 40px auto;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card-header h2 { margin: 0; font-size: 18px; color: var(--primary); }
+
+  .age-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    align-items: end;
+  }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+  .form-group input {
+    width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font-size: 15px; outline: none; background: #fff; color: var(--text);
+  }
+  .form-group input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(13,148,136,0.15);
+  }
+  .age-status-box {
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: #0f766e;
+    font-weight: bold;
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+  }
+
+  .subtest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .subtest-item {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    transition: border-color 0.15s;
+  }
+  .subtest-item:focus-within { border-color: var(--primary); background: #f0fdfa; }
+  .subtest-info strong { display: block; font-size: 15px; color: #1e293b; }
+  .subtest-info span { font-size: 12px; color: var(--muted); display: block; }
+
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .step-btn {
+    width: 32px; height: 36px; border: 1px solid #cbd5e1; background: #ffffff;
+    border-radius: 6px; font-size: 18px; font-weight: bold; color: #334155;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    user-select: none;
+  }
+  .step-btn:active { background: #e2e8f0; }
+  .stepper input {
+    width: 60px; height: 36px; text-align: center; font-size: 16px; font-weight: bold;
+    border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff;
+  }
+
+  .action-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 20px; border: none; border-radius: 9px;
+    font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.15s;
+  }
+  .btn-primary { background: var(--primary); color: white; flex: 1; min-width: 220px; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { background: #5eead4; cursor: wait; }
+  .btn-ghost { background: #e2e8f0; color: #334155; }
+  .btn-ghost:hover { background: #cbd5e1; }
+
+  #resultSection { display: none; }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px;
+    text-align: center;
+  }
+  .kpi-box.highlight { background: #f0fdfa; border-color: #5eead4; }
+  .kpi-box .kpi-label { font-size: 13px; color: #334155; font-weight: 700; margin-bottom: 4px; }
+  .kpi-box .kpi-val { font-size: 26px; font-weight: 800; color: var(--primary); }
+  .kpi-box .kpi-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px; min-width: 640px; }
+  th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: center; }
+  th { background: #f1f5f9; color: #334155; font-weight: 700; }
+  td:first-child, th:first-child { text-align: left; }
+
+  .level-tag { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; }
+  .lvl-above { background: #dcfce7; color: #15803d; }
+  .lvl-avg { background: #e0f2fe; color: #0369a1; }
+  .lvl-below { background: #fef3c7; color: #b45309; }
+  .lvl-poor { background: #fee2e2; color: #b91c1c; }
+
+  .summary-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 15px;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    margin-bottom: 12px;
+    color: #1e293b;
+  }
+</style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="index.html" class="brand">常模與臨床輔助系統</a>
+    <div class="nav-links">
+      <a href="index.html">首頁</a>
+      <a href="soap.html">SOAP 病歷庫</a>
+      <a href="bot2.html">BOT-2</a>
+      <a href="vmi6.html">VMI-6</a>
+      <a href="pdms2.html" class="active">PDMS-2</a>
+      <a href="bot3.html">BOT-3</a>
+      <a href="tvps4.html">TVPS-4</a>
+      <a href="mabc2.html">MABC-2</a>
+      <a href="mabc3.html">MABC-3</a>
+      <a href="chexi.html">CHEXI</a>
+    </div>
+  </nav>
+
+  <!-- 供病歷系統讀取的標準化結果表（畫面隱藏；避免直接解析下方逐項明細表） -->
+  <table id="msoEmrTable" data-mso-canonical="1" style="display:none;" aria-hidden="true">
+    <tr>
+      <th>評核項目</th><th>原始分 / 量表總和</th><th>標準分 / 商數</th><th>百分位數</th><th>表現等級</th>
+    </tr>
+    <tr data-mso-row="GMQ">
+      <td>粗大動作商數 (GMQ)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="FMQ">
+      <td>精細動作商數 (FMQ)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="TMQ">
+      <td>總動作商數 (TMQ)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="REF">
+      <td>反射 (Reflexes)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="STA">
+      <td>姿勢 (Stationary)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="LOC">
+      <td>移動 (Locomotion)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="OBJ">
+      <td>實物操作 (Object Manipulation)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="GRA">
+      <td>抓握 (Grasping)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+    <tr data-mso-row="VMI">
+      <td>視覺動作整合 (Visual-Motor Integration)</td>
+      <td data-mso-col="raw"></td><td data-mso-col="std"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td>
+    </tr>
+  </table>
+
+  <div class="main-container">
+    <!-- 步驟一：實足年齡計算（PDMS-2 專屬：≥16天進位1個月） -->
+    <div class="card">
+      <div class="card-header">
+        <h2>📅 1. 個案實足年齡 (CA) 計算</h2>
+        <span style="font-size:12px; color:var(--muted);">適用 0 至 71 個月（PDMS-2 規則：天數 ≥ 16 天進位 1 個月）</span>
+      </div>
+      <div class="age-grid">
+        <div class="form-group">
+          <label for="testDate">評估日期 (Test Date)</label>
+          <input type="date" id="testDate" onchange="calculateChronologicalAge()">
+        </div>
+        <div class="form-group">
+          <label for="birthDate">個案出生日期 (Birth Date)</label>
+          <input type="date" id="birthDate" onchange="calculateChronologicalAge()">
+        </div>
+        <div class="form-group">
+          <label for="manualMonthInput">或直接輸入對照總月數（0–71 個月）</label>
+          <input type="number" id="manualMonthInput" min="0" max="71" placeholder="例如 36 = 3歲0月" oninput="onManualMonthInput()">
+        </div>
+      </div>
+      <div class="age-status-box" id="caDisplay" style="margin-top:12px;">請選擇出生日期或輸入總月數</div>
+    </div>
+
+    <!-- 步驟二：輸入五項分測驗原始分 -->
+    <div class="card">
+      <div class="card-header">
+        <h2>🧸 2. 輸入 PDMS-2 各分測驗原始分 (Raw Score)</h2>
+        <button class="btn" style="padding:6px 12px; font-size:13px; background:#f1f5f9; color:#475569;" onclick="resetAllScores()">↺ 全部歸零</button>
+      </div>
+
+      <div class="subtest-grid" id="subtestInputsContainer"></div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" id="calcBtn" onclick="queryPDMS2Norms()">🔍 查詢 PDMS-2 雲端常模並生成報告</button>
+      </div>
+      <p id="errorMsg" style="color:var(--danger); font-size:13px; text-align:center; margin:10px 0 0 0;"></p>
+    </div>
+
+    <!-- 步驟三：常模換算結果 -->
+    <div class="card" id="resultSection">
+      <div class="card-header">
+        <h2>📊 3. PDMS-2 常模對照結果</h2>
+        <span style="font-size:13px; font-weight:bold; color:#0f766e; background:#ccfbf1; padding:4px 10px; border-radius:6px;">
+          套用常模月齡：<span id="matchedAgeLabel"></span>
+        </span>
+      </div>
+
+      <div class="kpi-row" id="quotientKpiRow"></div>
+
+      <h3 style="font-size:15px; margin:8px 0 10px 0;">📋 五項分測驗量表分、百分等級與年齡當量明細 (平均 10 ± 3 分)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>所屬動作領域</th>
+              <th>分測驗項目</th>
+              <th>原始分 (Raw)</th>
+              <th>量表分 (Standard)</th>
+              <th>百分等級 (PR)</th>
+              <th>年齡當量 (AE)</th>
+              <th>表現水平判定</th>
+            </tr>
+          </thead>
+          <tbody id="resultTableBody"></tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size:15px; margin:14px 0 8px 0;">📝 臨床病歷摘要（可直接貼入 SOAP 系統）：</h3>
+      <div class="summary-box" id="clinicalSummaryText"></div>
+      <div class="action-row" style="margin-top:0;">
+        <button class="btn" style="background:var(--success); color:white; flex:1;" onclick="copyReport(false)">📋 複製臨床文字摘要</button>
+        <button class="btn btn-ghost" onclick="copyReport(true)">📊 複製含分數與年齡當量明細完整版</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// 1. 讀取登入狀態（支援主頁 iframe 內嵌與單獨開啟，不強制跳轉）
+const SESSION_KEY = "ot_system_auth_session_v1";
+let sessionData = {};
+try {
+  sessionData = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "{}");
+} catch (e) {
+  sessionData = {};
+}
+
+// 2. 已綁定你的 PDMS-2 雲端資料庫 Apps Script 部署網址
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz_AvI86H3E2eAb2Sn-QF1KxVX8SL_bmasKNcW_Eq2aOpvAWYp93CYQt0RyknB-LxUpvA/exec";
+
+const SUBTESTS_INFANT = [
+  { code: "REF", domain: "粗大動作", zh: "1. 反射 (Reflexes)",                 en: "僅適用 0–11 個月", max: 16 },
+  { code: "STA", domain: "粗大動作", zh: "2. 姿勢 (Stationary)",               en: "Stationary", max: 60 },
+  { code: "LOC", domain: "粗大動作", zh: "3. 移動 (Locomotion)",               en: "Locomotion", max: 178 },
+  { code: "GRA", domain: "精細動作", zh: "4. 抓握 (Grasping)",                 en: "Grasping", max: 52 },
+  { code: "VMI", domain: "精細動作", zh: "5. 視覺動作整合 (Visual-Motor)",     en: "Visual-Motor Integration", max: 144 }
+];
+
+const SUBTESTS_CHILD = [
+  { code: "STA", domain: "粗大動作", zh: "1. 姿勢 (Stationary)",               en: "Stationary", max: 60 },
+  { code: "LOC", domain: "粗大動作", zh: "2. 移動 (Locomotion)",               en: "Locomotion", max: 178 },
+  { code: "OBJ", domain: "粗大動作", zh: "3. 實物操作 (Object Manipulation)",  en: "適用 12–71 個月", max: 48 },
+  { code: "GRA", domain: "精細動作", zh: "4. 抓握 (Grasping)",                 en: "Grasping", max: 52 },
+  { code: "VMI", domain: "精細動作", zh: "5. 視覺動作整合 (Visual-Motor)",     en: "Visual-Motor Integration", max: 144 }
+];
+
+let activeSubtests = SUBTESTS_CHILD;
+let activeAgeState = null;
+let lastSummaryPlain = "";
+let lastSummaryDetailed = "";
+
+window.addEventListener("DOMContentLoaded", () => {
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("testDate").value = today;
+  renderSubtestInputs();
+});
+
+function renderSubtestInputs() {
+  const container = document.getElementById("subtestInputsContainer");
+  container.innerHTML = activeSubtests.map(s => `
+    <div class="subtest-item">
+      <div class="subtest-info">
+        <strong>${s.zh}</strong>
+        <span>${s.en}（滿分 ${s.max}）</span>
+      </div>
+      <div class="stepper">
+        <button type="button" class="step-btn" onclick="stepScore('${s.code}', -1, ${s.max})">−</button>
+        <input type="number" id="raw_${s.code}" min="0" max="${s.max}" value="0" onfocus="this.select()">
+        <button type="button" class="step-btn" onclick="stepScore('${s.code}', 1, ${s.max})">+</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function stepScore(code, delta, maxVal) {
+  const input = document.getElementById("raw_" + code);
+  let val = parseInt(input.value, 10);
+  if (isNaN(val)) val = 0;
+  val = Math.max(0, Math.min(maxVal, val + delta));
+  input.value = val;
+}
+
+function resetAllScores() {
+  activeSubtests.forEach(s => { document.getElementById("raw_" + s.code).value = 0; });
+  document.getElementById("resultSection").style.display = "none";
+}
+
+function updateActiveSubtestList(normMonths) {
+  const nextList = normMonths <= 11 ? SUBTESTS_INFANT : SUBTESTS_CHILD;
+  if (nextList !== activeSubtests) {
+    activeSubtests = nextList;
+    renderSubtestInputs();
+  }
+}
+
+function calculateChronologicalAge() {
+  document.getElementById("manualMonthInput").value = "";
+  const testStr = document.getElementById("testDate").value;
+  const birthStr = document.getElementById("birthDate").value;
+  const display = document.getElementById("caDisplay");
+
+  if (!testStr || !birthStr) {
+    activeAgeState = null;
+    display.textContent = "請選擇出生日期或輸入總月數";
+    return;
+  }
+
+  const tParts = testStr.split("-").map(Number);
+  const bParts = birthStr.split("-").map(Number);
+
+  let y = tParts[0] - bParts[0];
+  let m = tParts[1] - bParts[1];
+  let d = tParts[2] - bParts[2];
+
+  if (d < 0) { d += 30; m -= 1; }
+  if (m < 0) { m += 12; y -= 1; }
+
+  if (y < 0) {
+    activeAgeState = null;
+    display.textContent = "❌ 評估日期不可早於出生日期";
+    return;
+  }
+
+  const rawMonths = y * 12 + m;
+  const rounded = d >= 16;
+  const normMonths = rounded ? rawMonths + 1 : rawMonths;
+
+  if (normMonths > 71) {
+    activeAgeState = null;
+    display.textContent = `❌ 對照月齡（${normMonths} 個月）已超過 PDMS-2 上限（71 個月）`;
+    return;
+  }
+
+  updateActiveSubtestList(normMonths);
+  activeAgeState = {
+    totalMonths: normMonths,
+    label: `${y} 歲 ${m} 個月 ${d} 天（對照常模 ${normMonths} 個月）`,
+    isManual: false
+  };
+  display.textContent = rounded
+    ? `實足年齡：${y} 歲 ${m} 個月 ${d} 天 ➔ 天數 ≥ 16 天進位為【${normMonths} 個月】`
+    : `實足年齡：${y} 歲 ${m} 個月 ${d} 天 ➔ 天數 ≤ 15 天捨去為【${normMonths} 個月】`;
+}
+
+function onManualMonthInput() {
+  const val = parseInt(document.getElementById("manualMonthInput").value, 10);
+  const display = document.getElementById("caDisplay");
+  if (isNaN(val) || val < 0 || val > 71) {
+    activeAgeState = null;
+    display.textContent = "請輸入 0 至 71 之間的總月數";
+    return;
+  }
+  updateActiveSubtestList(val);
+  const y = Math.floor(val / 12);
+  const m = val % 12;
+  activeAgeState = {
+    totalMonths: val,
+    label: `${y} 歲 ${m} 個月（${val} 個月）`,
+    isManual: true
+  };
+  display.textContent = `手動指定：${y} 歲 ${m} 個月（對照常模 ${val} 個月）`;
+}
+
+function callGAS(payload) {
+  return new Promise((resolve, reject) => {
+    const callbackName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    const params = new URLSearchParams();
+    params.append("callback", callbackName);
+    for (const key in payload) params.append(key, payload[key]);
+
+    const script = document.createElement("script");
+    const timer = setTimeout(() => { cleanup(); reject(new Error("查詢逾時，請檢查網路或 Apps Script 部署狀態")); }, 15000);
+    function cleanup() { clearTimeout(timer); delete window[callbackName]; if (script.parentNode) script.parentNode.removeChild(script); }
+    window[callbackName] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error("無法連線至 PDMS-2 雲端資料庫")); };
+    script.src = `${GAS_API_URL}?${params.toString()}`;
+    document.body.appendChild(script);
+  });
+}
+
+function getPDMS2ScaleLevel(sc) {
+  const n = parseInt(sc, 10);
+  if (isNaN(n)) return { label: "-", cls: "lvl-avg" };
+  if (n >= 17) return { label: "非常優異", cls: "lvl-above" };
+  if (n >= 15) return { label: "優異", cls: "lvl-above" };
+  if (n >= 13) return { label: "高於平均", cls: "lvl-above" };
+  if (n >= 8)  return { label: "平均範圍", cls: "lvl-avg" };
+  if (n >= 6)  return { label: "低於平均", cls: "lvl-below" };
+  if (n >= 4)  return { label: "差", cls: "lvl-poor" };
+  return { label: "非常差", cls: "lvl-poor" };
+}
+
+function getPDMS2QuotientLevel(q) {
+  const n = parseInt(q, 10);
+  if (isNaN(n)) return { label: "-", cls: "lvl-avg" };
+  if (n >= 131) return { label: "非常優異", cls: "lvl-above" };
+  if (n >= 121) return { label: "優異", cls: "lvl-above" };
+  if (n >= 111) return { label: "高於平均", cls: "lvl-above" };
+  if (n >= 90)  return { label: "平均範圍", cls: "lvl-avg" };
+  if (n >= 80)  return { label: "低於平均", cls: "lvl-below" };
+  if (n >= 70)  return { label: "差", cls: "lvl-poor" };
+  return { label: "非常差", cls: "lvl-poor" };
+}
+
+async function queryPDMS2Norms() {
+  const errEl = document.getElementById("errorMsg");
+  errEl.textContent = "";
+
+  if (!activeAgeState) {
+    errEl.textContent = "❌ 請先輸入「出生日期」或「總月數」！";
+    return;
+  }
+
+  const payload = {
+    action: "calcPDMS2",
+    totalMonths: activeAgeState.totalMonths
+  };
+
+  for (const s of activeSubtests) {
+    const val = parseInt(document.getElementById("raw_" + s.code).value, 10);
+    if (isNaN(val) || val < 0 || val > s.max) {
+      errEl.textContent = `❌ ${s.zh} 原始分必須介於 0 至 ${s.max} 分之間`;
+      return;
+    }
+    payload[s.code] = val;
+  }
+
+  const btn = document.getElementById("calcBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ 正在查詢 PDMS-2 雲端常模...";
+
+  try {
+    const res = await callGAS(payload);
+    if (res.status !== "success") {
+      errEl.textContent = "❌ " + res.message;
+      return;
+    }
+    renderResult(res);
+  } catch (e) {
+    errEl.textContent = "❌ " + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔍 查詢 PDMS-2 雲端常模並生成報告";
+  }
+}
+
+let lastPdms2Result = null;
+
+function renderResult(res) {
+  lastPdms2Result = res;
+  document.getElementById("resultSection").style.display = "block";
+  document.getElementById("matchedAgeLabel").textContent = res.ageGroup;
+
+  const qDefs = [
+    { key: "GMQ", label: "粗大動作商數 (GMQ)", highlight: false },
+    { key: "FMQ", label: "精細動作商數 (FMQ)", highlight: false },
+    { key: "TMQ", label: "總動作商數 (TMQ)",   highlight: true }
+  ];
+
+  const kpiRow = document.getElementById("quotientKpiRow");
+  kpiRow.innerHTML = qDefs.map(q => {
+    const item = res.quotients[q.key];
+    const hasQ = item.quotient !== "-";
+    const mainVal = hasQ ? item.quotient : item.sumScaled;
+    const subLabel = hasQ
+      ? `量表總和 ${item.sumScaled}｜PR ${item.percentile}`
+      : `量表分總和 ${item.sumScaled}`;
+    const lvl = hasQ ? getPDMS2QuotientLevel(item.quotient) : { label: "已加總", cls: "lvl-avg" };
+    return `
+      <div class="kpi-box ${q.highlight ? 'highlight' : ''}">
+        <div class="kpi-label">${q.label}</div>
+        <div class="kpi-val">${mainVal}</div>
+        <div class="kpi-sub">${subLabel}</div>
+        <div style="margin-top:6px;"><span class="level-tag ${lvl.cls}">${lvl.label}</span></div>
+      </div>
+    `;
+  }).join("");
+
+  const tbody = document.getElementById("resultTableBody");
+  tbody.innerHTML = "";
+  const weakSubtests = [];
+  const detailLines = [];
+
+  activeSubtests.forEach(s => {
+    const item = res.subtests[s.code];
+    const lvl = getPDMS2ScaleLevel(item.scaled);
+    const aeText = item.ageEquiv || "-";
+    if (typeof item.scaled === "number" && item.scaled < 8) {
+      weakSubtests.push(`${s.zh}（量表分 ${item.scaled}，年齡當量 ${aeText}，${lvl.label}）`);
+    }
+    detailLines.push(`  - ${s.zh}：原始分 ${item.raw}/${s.max}｜量表分 ${item.scaled}（PR ${item.percentile}，年齡當量 ${aeText}，${lvl.label}）`);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="color:var(--muted); font-size:13px;">${s.domain}</td>
+      <td><strong>${s.zh}</strong></td>
+      <td>${item.raw} / ${s.max}</td>
+      <td><strong style="font-size:15px;">${item.scaled}</strong></td>
+      <td>${item.percentile}</td>
+      <td><strong>${aeText}</strong></td>
+      <td><span class="level-tag ${lvl.cls}">${lvl.label}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const gmq = res.quotients.GMQ, fmq = res.quotients.FMQ, tmq = res.quotients.TMQ;
+  const ageDesc = activeAgeState.isManual
+    ? `對照常模月齡組（${res.ageGroup}）`
+    : `個案實足年齡 ${activeAgeState.label}`;
+
+  let plain = `【皮巴迪動作發展量表第二版 (PDMS-2)】\n`;
+  plain += `${ageDesc}，三大動作發展商數（平均 100 ± 15 分）評估結果如下：\n`;
+  plain += `• 粗大動作商數 (GMQ)：商數 ${gmq.quotient}（PR ${gmq.percentile}，${getPDMS2QuotientLevel(gmq.quotient).label}）\n`;
+  plain += `• 精細動作商數 (FMQ)：商數 ${fmq.quotient}（PR ${fmq.percentile}，${getPDMS2QuotientLevel(fmq.quotient).label}）\n`;
+  plain += `• 總動作商數 (TMQ)：商數 ${tmq.quotient}（PR ${tmq.percentile}，${getPDMS2QuotientLevel(tmq.quotient).label}）\n`;
+  if (weakSubtests.length > 0) {
+    plain += `• 表現較弱分測驗（量表分 < 8）：${weakSubtests.join("、")}。`;
+  } else {
+    plain += `• 五項分測驗量表分（平均 10 ± 3 分）均達同齡平均或以上水平。`;
+  }
+
+  lastSummaryPlain = plain;
+  lastSummaryDetailed = plain + `\n\n【各分測驗原始、量表分數與年齡當量明細】\n` + detailLines.join("\n");
+
+  document.getElementById("clinicalSummaryText").textContent = lastSummaryPlain;
+  if (window.MSO_PDMS2 && window.MSO_PDMS2.publish) window.MSO_PDMS2.publish();
+  document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
+}
+
+async function copyReport(isDetailed) {
+  const text = isDetailed ? lastSummaryDetailed : lastSummaryPlain;
+  try {
+    await navigator.clipboard.writeText(text);
+    alert(isDetailed ? "✅ 已複製含分數與年齡當量明細的完整報告！" : "✅ 已複製臨床文字摘要！可直接貼入 SOAP 病歷庫。");
+  } catch (e) {
+    alert("複製失敗，請手動選取文字複製。");
+  }
+}
+</script>
+
+<script>
+/* ============================================================
+ * 病歷系統整合層（PDMS-2）
+ * - 自動接收或偵測主頁（index.html）之出生日期、評估日期並依 PDMS-2 規則換算月齡
+ * - 查詢完成後寫入 mso_norm_sync_PDMS-2
+ * - 以 postMessage 回傳標準化 rows 給 iframe 父頁
+ * - 同步隱藏的標準表 (#msoEmrTable)，供同源 DOM 擷取
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var TOOL_KEY = 'PDMS-2';
+  var SYNC_KEY = 'mso_norm_sync_PDMS-2';
+  var msoLastPayload = null;
+  var msoLastPatientName = '';
+
+  function msoNum(v) {
+    if (v === null || v === undefined) return null;
+    var s = String(v).trim().replace(/[%％]/g, '').replace(/^[<≤]/, '').replace(/^[>≥]/, '');
+    var m = s.match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : null;
+  }
+
+  function msoQuotientLevel(q) {
+    try {
+      var lv = getPDMS2QuotientLevel(q);
+      return lv && lv.label && lv.label !== '-' ? lv.label : '';
+    } catch (e) { return ''; }
+  }
+
+  function msoScaleLevel(sc) {
+    try {
+      var lv = getPDMS2ScaleLevel(sc);
+      return lv && lv.label && lv.label !== '-' ? lv.label : '';
+    } catch (e) { return ''; }
+  }
+
+  function msoBuildRows() {
+    if (typeof lastPdms2Result === 'undefined' || !lastPdms2Result) return null;
+    var res = lastPdms2Result;
+    var rows = {};
+
+    // 三大商數 (GMQ, FMQ, TMQ)
+    if (res.quotients) {
+      ['GMQ', 'FMQ', 'TMQ'].forEach(function (key) {
+        var q = res.quotients[key];
+        if (!q) return;
+        var out = {};
+        if (q.sumScaled !== undefined && q.sumScaled !== null && String(q.sumScaled) !== '-') {
+          out.raw = String(q.sumScaled);
+        }
+        if (msoNum(q.quotient) !== null) {
+          out.std = String(q.quotient);
+        }
+        if (q.percentile !== undefined && q.percentile !== null && String(q.percentile).trim() !== '' && String(q.percentile) !== '-') {
+          out.pct = String(q.percentile);
+        }
+        var lv = msoQuotientLevel(q.quotient);
+        if (lv) out.desc = lv;
+        if (Object.keys(out).length) rows[key] = out;
+      });
+    }
+
+    // 各項分測驗 (REF, STA, LOC, OBJ, GRA, VMI)
+    if (res.subtests) {
+      ['REF', 'STA', 'LOC', 'OBJ', 'GRA', 'VMI'].forEach(function (code) {
+        var st = res.subtests[code];
+        if (!st) return;
+        var out = {};
+        if (st.raw !== undefined && st.raw !== null && String(st.raw) !== '-') {
+          out.raw = String(st.raw);
+        }
+        if (msoNum(st.scaled) !== null) {
+          out.std = String(st.scaled);
+        }
+        if (st.percentile !== undefined && st.percentile !== null && String(st.percentile).trim() !== '' && String(st.percentile) !== '-') {
+          out.pct = String(st.percentile);
+        }
+        var descParts = [];
+        var lv = msoScaleLevel(st.scaled);
+        if (lv) descParts.push(lv);
+        if (st.ageEquiv && String(st.ageEquiv).trim() !== '' && String(st.ageEquiv) !== '-') {
+          descParts.push('AE: ' + String(st.ageEquiv).trim());
+        }
+        if (descParts.length) out.desc = descParts.join(' / ');
+        if (Object.keys(out).length) rows[code] = out;
+      });
+    }
+
+    return Object.keys(rows).length ? rows : null;
+  }
+
+  function msoSyncTable(rows) {
+    var table = document.getElementById('msoEmrTable');
+    if (!table || !rows) return;
+    ['GMQ', 'FMQ', 'TMQ', 'REF', 'STA', 'LOC', 'OBJ', 'GRA', 'VMI'].forEach(function (key) {
+      var tr = table.querySelector('tr[data-mso-row="' + key + '"]');
+      if (!tr) return;
+      var data = rows[key] || {};
+      ['raw', 'std', 'pct', 'desc'].forEach(function (col) {
+        var cell = tr.querySelector('[data-mso-col="' + col + '"]');
+        if (cell) cell.textContent = (data[col] === undefined || data[col] === null) ? '' : String(data[col]);
+      });
+    });
+  }
+
+  function msoBuildPayload() {
+    var rows = msoBuildRows();
+    if (!rows) return null;
+
+    var dobEl = document.getElementById('birthDate');
+    var testEl = document.getElementById('testDate');
+
+    return {
+      tool: TOOL_KEY,
+      toolKey: TOOL_KEY,
+      version: '2.0.0',
+      savedAt: new Date().toISOString(),
+      rows: rows,
+      patient: {
+        name: msoLastPatientName || '',
+        dob: dobEl ? dobEl.value : '',
+        testDate: testEl ? testEl.value : ''
+      },
+      ageGroup: (typeof lastPdms2Result !== 'undefined' && lastPdms2Result && lastPdms2Result.ageGroup) ? lastPdms2Result.ageGroup : '',
+      ageLabel: (typeof activeAgeState !== 'undefined' && activeAgeState) ? activeAgeState.label : '',
+      summary: (typeof lastSummaryDetailed === 'string' && lastSummaryDetailed) ? lastSummaryDetailed : (typeof lastSummaryPlain === 'string' ? lastSummaryPlain : '')
+    };
+  }
+
+  function msoSend(payload, requestId) {
+    if (!payload || !window.parent || window.parent === window) return;
+    try {
+      window.parent.postMessage({
+        type: 'MSO_EMR_RESULT',
+        requestId: requestId || '',
+        tool: TOOL_KEY,
+        rows: payload.rows,
+        savedAt: payload.savedAt,
+        patient: payload.patient,
+        summary: payload.summary,
+        url: location.href
+      }, '*');
+    } catch (e) {}
+  }
+
+  function msoPublish(requestId) {
+    var payload = msoBuildPayload();
+    if (!payload) {
+      if (msoLastPayload) msoSend(msoLastPayload, requestId);
+      return msoLastPayload;
+    }
+
+    msoLastPayload = payload;
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify(payload)); } catch (e) {}
+    msoSyncTable(payload.rows);
+    msoSend(payload, requestId);
+    return payload;
+  }
+
+  function normalizeIsoDate(raw) {
+    if (!raw) return '';
+    var s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var m1 = s.match(/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/);
+    if (m1) return m1[1] + '-' + m1[2].padStart(2, '0') + '-' + m1[3].padStart(2, '0');
+    var m2 = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (m2) return m2[3] + '-' + m2[2].padStart(2, '0') + '-' + m2[1].padStart(2, '0');
+    return '';
+  }
+
+  function msoApplyPatientPrefill(info) {
+    if (!info || typeof info !== 'object') return false;
+    var updated = false;
+
+    var dob = normalizeIsoDate(info.dob || info.birthDate || info['sync-dob']);
+    var testDate = normalizeIsoDate(info.testDate || info.evalDate || info['sync-evaldate']);
+    var name = (info.name || info.caseName || info['sync-name'] || '').trim();
+
+    if (name) msoLastPatientName = name;
+
+    var dobEl = document.getElementById('birthDate');
+    var testEl = document.getElementById('testDate');
+
+    if (testDate && testEl && testEl.value !== testDate) {
+      testEl.value = testDate;
+      updated = true;
+    }
+    if (dob && dobEl && dobEl.value !== dob) {
+      dobEl.value = dob;
+      updated = true;
+    }
+
+    if (updated && typeof calculateChronologicalAge === 'function') {
+      calculateChronologicalAge();
+    }
+    return updated;
+  }
+
+  function findFirstFilledValue(doc, selector) {
+    if (!doc) return '';
+    var activeContainer = doc.querySelector('.tab-pane.active, .tab-panel.active, .section-panel.active, .report-section.active');
+    if (activeContainer) {
+      var elInActive = activeContainer.querySelector(selector);
+      if (elInActive && elInActive.value && elInActive.value.trim()) return elInActive.value.trim();
+    }
+    var all = doc.querySelectorAll(selector);
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].value && all[i].value.trim()) return all[i].value.trim();
+    }
+    return '';
+  }
+
+  function msoAutoDetectFromHost() {
+    // 1. 優先檢查 URL Query 參數
+    try {
+      var sp = new URLSearchParams(window.location.search);
+      if (sp.get('dob') || sp.get('birthDate') || sp.get('name') || sp.get('caseName')) {
+        msoApplyPatientPrefill({
+          dob: sp.get('dob') || sp.get('birthDate'),
+          testDate: sp.get('testDate') || sp.get('evalDate'),
+          name: sp.get('name') || sp.get('caseName')
+        });
+        return;
+      }
+    } catch (e) {}
+
+    // 2. 內嵌於同網域 index.html iframe 時，直接讀取父頁的 .sync-dob、.sync-evaldate 與 .sync-name
+    if (window.parent && window.parent !== window) {
+      try {
+        var pDoc = window.parent.document;
+        var dobVal = findFirstFilledValue(pDoc, '.sync-dob, #sync-dob');
+        var evalVal = findFirstFilledValue(pDoc, '.sync-evaldate, #sync-evaldate');
+        var nameVal = findFirstFilledValue(pDoc, '.sync-name, #caseName');
+
+        if (dobVal || evalVal || nameVal) {
+          msoApplyPatientPrefill({
+            dob: dobVal,
+            testDate: evalVal,
+            name: nameVal
+          });
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // 3. 檢查 localStorage 暫存
+    try {
+      var raw = localStorage.getItem('mso_emr_patient') || localStorage.getItem(SYNC_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        msoApplyPatientPrefill(parsed.patient || parsed);
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('message', function (ev) {
+    if (ev.source !== window.parent) return;
+    var d = ev.data;
+    if (!d) return;
+
+    if (d.type === 'MSO_EMR_INIT' || d.type === 'MSO_EMR_PATIENT' || d.type === 'MSO_EMR_PREFILL') {
+      msoApplyPatientPrefill(d.patient || d);
+      return;
+    }
+
+    if (d.type === 'MSO_EMR_REQUEST') {
+      if (d.tool && d.tool !== TOOL_KEY) return;
+      if (d.patient) msoApplyPatientPrefill(d.patient);
+      msoPublish(d.requestId);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(msoAutoDetectFromHost, 50);
+    });
+  } else {
+    setTimeout(msoAutoDetectFromHost, 50);
+  }
+
+  // 讓主頁或除錯工具可直接呼叫
+  window.MSO_PDMS2 = {
+    version: '2.1.0',
+    tool: TOOL_KEY,
+    prefill: msoApplyPatientPrefill,
+    build: msoBuildRows,
+    publish: msoPublish,
+    getLast: function () { return msoLastPayload; }
+  };
+})();
+</script>
+</body>
+</html>
