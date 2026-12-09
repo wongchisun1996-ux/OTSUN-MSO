@@ -2328,18 +2328,140 @@ async function copyReport(isDetailed) {
     return payload;
   }
 
+  function normalizeIsoDate(raw) {
+    if (!raw) return '';
+    var s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var m1 = s.match(/^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})$/);
+    if (m1) return m1[1] + '-' + m1[2].padStart(2, '0') + '-' + m1[3].padStart(2, '0');
+    var m2 = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (m2) return m2[3] + '-' + m2[2].padStart(2, '0') + '-' + m2[1].padStart(2, '0');
+    return '';
+  }
+
+  function msoApplyPatientPrefill(info) {
+    if (!info || typeof info !== 'object') return false;
+    var updated = false;
+
+    var dob = normalizeIsoDate(info.dob || info.birthDate || info['sync-dob']);
+    var testDate = normalizeIsoDate(info.testDate || info.evalDate || info['sync-evaldate']);
+    var name = (info.name || info.caseName || info['sync-name'] || '').trim();
+    var assessor = (info.assessor || '').trim();
+
+    var dobEl = document.getElementById('birthDate');
+    var testEl = document.getElementById('testDate');
+    var nameEl = document.getElementById('clientName');
+    var assessorEl = document.getElementById('assessor');
+
+    if (testDate && testEl && testEl.value !== testDate) {
+      testEl.value = testDate;
+      updated = true;
+    }
+    if (dob && dobEl && dobEl.value !== dob) {
+      dobEl.value = dob;
+      updated = true;
+    }
+    if (name && nameEl && !nameEl.value) {
+      nameEl.value = name;
+    }
+    if (assessor && assessorEl && !assessorEl.value) {
+      assessorEl.value = assessor;
+    }
+
+    if (updated && typeof calculateChronologicalAge === 'function') {
+      calculateChronologicalAge();
+    }
+    return updated;
+  }
+
+  function findFirstFilledValue(doc, selector) {
+    if (!doc) return '';
+    var activeContainer = doc.querySelector('.tab-pane.active, .tab-panel.active, .section-panel.active, .report-section.active');
+    if (activeContainer) {
+      var elInActive = activeContainer.querySelector(selector);
+      if (elInActive && elInActive.value && elInActive.value.trim()) return elInActive.value.trim();
+    }
+    var all = doc.querySelectorAll(selector);
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].value && all[i].value.trim()) return all[i].value.trim();
+    }
+    return '';
+  }
+
+  function msoAutoDetectFromHost() {
+    // 1. 優先檢查 URL Query 參數
+    try {
+      var sp = new URLSearchParams(window.location.search);
+      if (sp.get('dob') || sp.get('birthDate')) {
+        msoApplyPatientPrefill({
+          dob: sp.get('dob') || sp.get('birthDate'),
+          testDate: sp.get('testDate') || sp.get('evalDate'),
+          name: sp.get('name') || sp.get('caseName'),
+          assessor: sp.get('assessor')
+        });
+        return;
+      }
+    } catch (e) {}
+
+    // 2. 內嵌於同網域 index.html iframe 時，直接讀取父頁的 .sync-dob、.sync-evaldate 與 .sync-name
+    if (window.parent && window.parent !== window) {
+      try {
+        var pDoc = window.parent.document;
+        var dobVal = findFirstFilledValue(pDoc, '.sync-dob, #sync-dob');
+        var evalVal = findFirstFilledValue(pDoc, '.sync-evaldate, #sync-evaldate');
+        var nameVal = findFirstFilledValue(pDoc, '.sync-name, #caseName');
+
+        if (dobVal || evalVal || nameVal) {
+          msoApplyPatientPrefill({
+            dob: dobVal,
+            testDate: evalVal,
+            name: nameVal
+          });
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // 3. 檢查 localStorage 暫存
+    try {
+      var raw = localStorage.getItem('mso_emr_patient') || localStorage.getItem(SYNC_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        msoApplyPatientPrefill(parsed.patient || parsed);
+      }
+    } catch (e) {}
+  }
+
   window.addEventListener('message', function (ev) {
     if (ev.source !== window.parent) return;
     var d = ev.data;
-    if (!d || d.type !== 'MSO_EMR_REQUEST') return;
-    if (d.tool && d.tool !== TOOL_KEY) return;
-    msoPublish(d.requestId);
+    if (!d) return;
+
+    if (d.type === 'MSO_EMR_INIT' || d.type === 'MSO_EMR_PATIENT' || d.type === 'MSO_EMR_PREFILL') {
+      msoApplyPatientPrefill(d.patient || d);
+      return;
+    }
+
+    if (d.type === 'MSO_EMR_REQUEST') {
+      if (d.tool && d.tool !== TOOL_KEY) return;
+      if (d.patient) msoApplyPatientPrefill(d.patient);
+      msoPublish(d.requestId);
+    }
   });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(msoAutoDetectFromHost, 50);
+    });
+  } else {
+    setTimeout(msoAutoDetectFromHost, 50);
+  }
 
   // 讓主頁或除錯工具可直接呼叫
   window.MSO_MABC3 = {
-    version: '2.0.0',
+    version: '2.1.0',
     tool: TOOL_KEY,
+    prefill: msoApplyPatientPrefill,
     build: msoBuildRows,
     publish: msoPublish,
     getLast: function () { return msoLastPayload; }
