@@ -2300,7 +2300,7 @@
       kind: 'table',
       title: '兒童動作評估套組第三版 (MABC-3)',
       short: 'MABC-3',
-      url: 'https://chi14957633-wq.github.io/mabc3-norm/',
+      url: 'mabc3/index.html',
       family: 'mabc',
       overall: 'TOTAL',
       cols: [['raw', '原始分 / 項目分'], ['std', '標準分'], ['pct', '百分位數'], ['desc', '表現等級']],
@@ -3774,57 +3774,67 @@
     return best;
   }
 
+  function scrapeTable(table, schema) {
+    const rows = {};
+    const trs = Array.from(table.querySelectorAll('tr'));
+    if (trs.length < 2) return null;
+
+    let headerCells = [];
+    const firstRow = trs[0];
+    if (firstRow) headerCells = Array.from(firstRow.querySelectorAll('th,td')).map(c => c.textContent.trim());
+
+    trs.forEach(tr => {
+      const cells = Array.from(tr.querySelectorAll('th,td'));
+      if (cells.length < 2) return;
+      const label = cells[0].textContent.trim();
+      if (!label) return;
+      const row = matchSchemaRow(label, schema);
+      if (!row) return;
+
+      const out = {};
+      if (headerCells.length) {
+        headerCells.forEach((h, idx) => {
+          if (idx === 0) return;
+          const hn = h.toLowerCase();
+          let col = null;
+          if (/原始|raw|項目分|得分|時間|比率|time|ratio/.test(hn)) col = 'raw';
+          else if (/標準|量表|standard|scaled|composite|商數|t分|t-score/.test(hn)) col = 'std';
+          else if (/百分|percentile|pr/.test(hn)) col = 'pct';
+          else if (/描述|等級|desc|level|分類/.test(hn)) col = 'desc';
+          if (col && cells[idx]) {
+            const cell = cells[idx];
+            const input = cell.querySelector('input,select,textarea');
+            const val = input ? (input.value || '') : cell.textContent.trim();
+            if (val) out[col] = val;
+          }
+        });
+      }
+      if (!Object.keys(out).length) {
+        const inputs = tr.querySelectorAll('input,select,textarea');
+        schema.cols.forEach((c, idx) => {
+          if (inputs[idx]) out[c[0]] = inputs[idx].value || '';
+        });
+        if (!Object.keys(out).length && cells[1]) out[schema.cols[0][0]] = cells[1].textContent.trim();
+      }
+      if (Object.keys(out).length) rows[row.key] = out;
+    });
+
+    return Object.keys(rows).length ? rows : null;
+  }
+
   function scrapeDocument(doc, schema) {
+    // 若評估頁提供標準化隱藏表，優先採用，避免解析逐項明細造成重複鍵覆蓋
+    const canonical = doc.querySelector('table[data-mso-canonical="1"]');
+    if (canonical) {
+      const canonicalRows = scrapeTable(canonical, schema);
+      if (canonicalRows) return canonicalRows;
+    }
+
     let best = null;
-    const tables = doc.querySelectorAll('table');
-    tables.forEach(table => {
-      const rows = {};
-      const trs = Array.from(table.querySelectorAll('tr'));
-      if (trs.length < 2) return;
-
-      let headerCells = [];
-      const firstRow = trs[0];
-      if (firstRow) headerCells = Array.from(firstRow.querySelectorAll('th,td')).map(c => c.textContent.trim());
-
-      trs.forEach(tr => {
-        const cells = Array.from(tr.querySelectorAll('th,td'));
-        if (cells.length < 2) return;
-        const label = cells[0].textContent.trim();
-        if (!label) return;
-        const row = matchSchemaRow(label, schema);
-        if (!row) return;
-
-        const out = {};
-        // 依表頭定位欄位
-        if (headerCells.length) {
-          headerCells.forEach((h, idx) => {
-            if (idx === 0) return;
-            const hn = h.toLowerCase();
-            let col = null;
-            if (/原始|raw|項目分|得分|時間|比率|time|ratio/.test(hn)) col = 'raw';
-            else if (/標準|量表|standard|scaled|composite|商數|t分|t-score/.test(hn)) col = 'std';
-            else if (/百分|percentile|pr/.test(hn)) col = 'pct';
-            else if (/描述|等級|desc|level|分類/.test(hn)) col = 'desc';
-            if (col && cells[idx]) {
-              const cell = cells[idx];
-              const input = cell.querySelector('input,select,textarea');
-              let val = input ? (input.value || '') : cell.textContent.trim();
-              if (val) out[col] = val;
-            }
-          });
-        }
-        // 若表頭未能定位，按輸入框順序對應 schema 欄位
-        if (!Object.keys(out).length) {
-          const inputs = tr.querySelectorAll('input,select,textarea');
-          schema.cols.forEach((c, idx) => {
-            if (inputs[idx]) out[c[0]] = inputs[idx].value || '';
-          });
-          if (!Object.keys(out).length && cells[1]) out[schema.cols[0][0]] = cells[1].textContent.trim();
-        }
-        if (Object.keys(out).length) rows[row.key] = out;
-      });
-
-      if (Object.keys(rows).length && (!best || Object.keys(rows).length > Object.keys(best).length)) best = rows;
+    doc.querySelectorAll('table').forEach(table => {
+      if (canonical && table === canonical) return;
+      const rows = scrapeTable(table, schema);
+      if (rows && (!best || Object.keys(rows).length > Object.keys(best).length)) best = rows;
     });
     return best;
   }
