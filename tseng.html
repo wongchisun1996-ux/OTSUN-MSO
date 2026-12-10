@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>曾氏抄寫速度評估常模系統</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --danger: #dc2626;
+    --success: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .navbar {
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .navbar .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-links a {
+    color: #cbd5e1; text-decoration: none; font-size: 13px;
+    padding: 4px 9px; border-radius: 5px;
+  }
+  .nav-links a.active, .nav-links a:hover { background: var(--primary); color: #fff; }
+  .main-container { max-width: 980px; margin: 18px auto; padding: 0 14px 40px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px; margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between;
+    align-items: center; gap: 8px; margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;
+  }
+  .card-header h2 { margin: 0; font-size: 16px; color: #0f172a; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .form-group label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 14px; font-family: inherit;
+  }
+  .status-box {
+    background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 6px;
+    padding: 8px 10px; font-size: 13px; color: #0f172a; font-weight: 600;
+  }
+  .btn {
+    border: none; border-radius: 7px; padding: 9px 16px; font-size: 14px;
+    font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-ghost { background: #e2e8f0; color: #1e293b; }
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+  .kpi-box {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 12px; text-align: center;
+  }
+  .kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+  .kpi-val { font-size: 22px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+  .kpi-sub { font-size: 12px; color: #334155; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 14px; }
+  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
+  th { background: #f1f5f9; font-weight: 700; }
+  .summary-box {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 12px; white-space: pre-wrap; font-size: 13.5px; line-height: 1.6;
+    margin-bottom: 10px;
+  }
+  details summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--primary); }
+  @media (max-width: 640px) { .kpi-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index_9.html" class="brand">常模與臨床輔助系統</a>
+  <div class="nav-links">
+    <a href="vmi6.html">VMI-6</a>
+    <a href="pdms2.html">PDMS-2</a>
+    <a href="bot3.html">BOT-3</a>
+    <a href="tseng.html" class="active">曾氏抄寫速度</a>
+    <a href="spm.html">SPM 感覺處理</a>
+  </div>
+</nav>
+
+<!-- 供病歷系統讀取的標準化結果表 -->
+<table id="msoEmrTable" data-mso-canonical="1" style="display:none;" aria-hidden="true">
+  <tr><th>評核項目</th><th>數值</th><th>百分位數</th><th>描述／年級比較</th></tr>
+  <tr data-mso-row="SPEED"><td>抄寫速度（字／分鐘）</td><td data-mso-col="raw"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td></tr>
+  <tr data-mso-row="ACC"><td>抄寫正確率（%）</td><td data-mso-col="raw"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td></tr>
+  <tr data-mso-row="LEVEL"><td>整體表現／年級比較</td><td data-mso-col="raw"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td></tr>
+</table>
+
+<div class="main-container">
+  <div class="card">
+    <div class="card-header">
+      <h2>📅 1. 個案基本資料與就讀年級</h2>
+      <span style="font-size:12px;color:var(--muted);">適用小學一年級至六年級（P1–P6）</span>
+    </div>
+    <div class="grid-4">
+      <div class="form-group">
+        <label for="caseName">個案姓名</label>
+        <input type="text" id="caseName" placeholder="自動帶入或手動輸入">
+      </div>
+      <div class="form-group">
+        <label for="testDate">評估日期</label>
+        <input type="date" id="testDate">
+      </div>
+      <div class="form-group">
+        <label for="gradeSelect">就讀年級常模組</label>
+        <select id="gradeSelect" onchange="updateNormHint()">
+          <option value="P1">小學一年級 (P1)</option>
+          <option value="P2">小學二年級 (P2)</option>
+          <option value="P3" selected>小學三年級 (P3)</option>
+          <option value="P4">小學四年級 (P4)</option>
+          <option value="P5">小學五年級 (P5)</option>
+          <option value="P6">小學六年級 (P6)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>目前年級常模基準（字/分）</label>
+        <div class="status-box" id="normHintBox">平均 13.8 ± 3.6 字/分</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>✏️ 2. 輸入曾氏抄寫速度評估原始紀錄</h2>
+      <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12.5px;" onclick="resetForm()">↺ 重設</button>
+    </div>
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="durationMin">測驗限時（分鐘，標準為 5 分鐘）</label>
+        <input type="number" id="durationMin" min="1" max="30" step="0.5" value="5">
+      </div>
+      <div class="form-group">
+        <label for="totalChars">總抄寫字數（字）</label>
+        <input type="number" id="totalChars" min="0" max="500" value="0" onfocus="this.select()">
+      </div>
+      <div class="form-group">
+        <label for="errorChars">錯字／漏字／多字數（字）</label>
+        <input type="number" id="errorChars" min="0" max="500" value="0" onfocus="this.select()">
+      </div>
+    </div>
+
+    <details style="margin-top:12px;">
+      <summary>⚙️ 檢視或微調各年級常模均值與標準差（可依校本／地區常模調整）</summary>
+      <div class="grid-3" style="margin-top:10px;">
+        <div class="form-group">
+          <label for="customMean">該年級速度平均數 Mean（字/分）</label>
+          <input type="number" id="customMean" step="0.1">
+        </div>
+        <div class="form-group">
+          <label for="customSD">該年級速度標準差 SD（字/分）</label>
+          <input type="number" id="customSD" step="0.1">
+        </div>
+        <div class="form-group">
+          <label for="accCutoff">正確率正常參考下限（%）</label>
+          <input type="number" id="accCutoff" value="95" min="50" max="100" step="0.5">
+        </div>
+      </div>
+    </details>
+
+    <div style="margin-top:14px;text-align:center;">
+      <button type="button" class="btn btn-primary" onclick="calculateTseng()">🔍 計算抄寫速度常模並同步病歷</button>
+    </div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="card-header">
+      <h2>📊 3. 曾氏抄寫速度常模對照結果</h2>
+      <span id="gradeBadge" style="font-size:13px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:3px 10px;border-radius:6px;"></span>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-box">
+        <div class="kpi-label">淨抄寫速度（字／分鐘）</div>
+        <div class="kpi-val" id="kpiSpeed">-</div>
+        <div class="kpi-sub" id="kpiSpeedSub">-</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">抄寫正確率（%）</div>
+        <div class="kpi-val" id="kpiAcc">-</div>
+        <div class="kpi-sub" id="kpiAccSub">-</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">整體表現／年級比較</div>
+        <div class="kpi-val" id="kpiLevel" style="font-size:18px;">-</div>
+        <div class="kpi-sub" id="kpiLevelSub">-</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>評核向度</th><th>實測數值</th><th>Z 分數</th><th>百分位數 (PR)</th><th>描述／年級比較</th></tr>
+      </thead>
+      <tbody id="resultTbody"></tbody>
+    </table>
+
+    <div class="summary-box" id="summaryText"></div>
+    <button type="button" class="btn btn-primary" style="width:100%;background:var(--success);" onclick="copySummary()">📋 複製臨床摘要並發送至病歷系統</button>
+  </div>
+</div>
+
+<script>
+const TOOL_KEY = 'Tseng-HW';
+const SYNC_KEY = 'mso_norm_sync_Tseng-HW';
+
+// 曾氏中文抄寫速度評估參考常模（P1-P6 每分鐘字數 Mean / SD）
+const GRADE_NORMS = {
+  P1: { label: '小學一年級 (P1)', mean: 7.2,  sd: 2.4 },
+  P2: { label: '小學二年級 (P2)', mean: 10.6, sd: 3.1 },
+  P3: { label: '小學三年級 (P3)', mean: 13.8, sd: 3.6 },
+  P4: { label: '小學四年級 (P4)', mean: 16.9, sd: 4.1 },
+  P5: { label: '小學五年級 (P5)', mean: 19.8, sd: 4.5 },
+  P6: { label: '小學六年級 (P6)', mean: 22.4, sd: 4.8 }
+};
+
+let lastPayload = null;
+
+function normalCdf(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp(-z * z / 2);
+  let p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  if (z > 0) p = 1 - p;
+  return Math.max(0.1, Math.min(99.9, p * 100));
+}
+
+function classifyByZ(z) {
+  if (z <= -2.0) return '極低（顯著低於同年級 >2 SD）';
+  if (z <= -1.5) return '低（低於同年級 1.5–2 SD）';
+  if (z <= -1.0) return '偏低（稍低於同年級 1–1.5 SD）';
+  if (z < 1.0)   return '中等（符合同年級正常範圍）';
+  if (z < 1.5)   return '偏高（稍高於同年級平均）';
+  return '高（優於同年級平均）';
+}
+
+function updateNormHint() {
+  const g = document.getElementById('gradeSelect').value;
+  const norm = GRADE_NORMS[g];
+  document.getElementById('customMean').value = norm.mean;
+  document.getElementById('customSD').value = norm.sd;
+  document.getElementById('normHintBox').textContent = `平均 ${norm.mean} ± ${norm.sd} 字/分`;
+}
+
+function calculateTseng() {
+  const g = document.getElementById('gradeSelect').value;
+  const norm = GRADE_NORMS[g];
+  const mean = parseFloat(document.getElementById('customMean').value) || norm.mean;
+  const sd = parseFloat(document.getElementById('customSD').value) || norm.sd;
+  const accCutoff = parseFloat(document.getElementById('accCutoff').value) || 95;
+
+  const mins = Math.max(0.5, parseFloat(document.getElementById('durationMin').value) || 5);
+  const total = Math.max(0, parseInt(document.getElementById('totalChars').value, 10) || 0);
+  const err = Math.max(0, Math.min(total, parseInt(document.getElementById('errorChars').value, 10) || 0));
+
+  const correctChars = total - err;
+  const grossSpeed = total / mins;
+  const netSpeed = correctChars / mins;
+  const accPct = total > 0 ? (correctChars / total) * 100 : 100;
+
+  const zSpeed = (netSpeed - mean) / sd;
+  const prSpeed = Math.round(normalCdf(zSpeed));
+  const speedDesc = classifyByZ(zSpeed);
+
+  const accDesc = accPct >= accCutoff
+    ? '中等（正確率達同年級標準）'
+    : (accPct >= accCutoff - 5 ? '偏低（錯漏字稍多）' : '低（錯漏字明顯偏多）');
+
+  const overallDesc = (zSpeed <= -1.5 || accPct < accCutoff - 5)
+    ? '低（抄寫效率或正確率明顯落後同年級）'
+    : (zSpeed <= -1.0 || accPct < accCutoff ? '偏低（抄寫速度或品質稍弱於同年級）' : '中等（整體抄寫表現與同年級相若）');
+
+  document.getElementById('gradeBadge').textContent = `${norm.label}｜基準 ${mean}±${sd} 字/分`;
+  document.getElementById('kpiSpeed').textContent = `${netSpeed.toFixed(1)} 字/分`;
+  document.getElementById('kpiSpeedSub').textContent = `總速度 ${grossSpeed.toFixed(1)} 字/分｜PR ${prSpeed}`;
+  document.getElementById('kpiAcc').textContent = `${accPct.toFixed(1)}%`;
+  document.getElementById('kpiAccSub').textContent = `正確 ${correctChars} / 總寫 ${total} 字`;
+  document.getElementById('kpiLevel').textContent = overallDesc.split('（')[0];
+  document.getElementById('kpiLevelSub').textContent = `Z = ${zSpeed.toFixed(2)}`;
+
+  const rows = {
+    SPEED: { raw: `${netSpeed.toFixed(1)} 字/分`, pct: String(prSpeed), desc: speedDesc, z: zSpeed.toFixed(2) },
+    ACC:   { raw: `${accPct.toFixed(1)}%`, pct: accPct >= accCutoff ? '50' : '16', desc: accDesc, z: '-' },
+    LEVEL: { raw: `${netSpeed.toFixed(1)}字/分 (${accPct.toFixed(0)}%)`, pct: String(prSpeed), desc: overallDesc, z: zSpeed.toFixed(2) }
+  };
+
+  document.getElementById('resultTbody').innerHTML = `
+    <tr><td>抄寫速度（淨速度）</td><td>${rows.SPEED.raw}</td><td>${rows.SPEED.z}</td><td>第 ${rows.SPEED.pct} 百分位</td><td>${rows.SPEED.desc}</td></tr>
+    <tr><td>抄寫正確率</td><td>${rows.ACC.raw}</td><td>-</td><td>-</td><td>${rows.ACC.desc}</td></tr>
+    <tr><td>整體表現／年級比較</td><td>${rows.LEVEL.raw}</td><td>${rows.LEVEL.z}</td><td>第 ${rows.LEVEL.pct} 百分位</td><td>${rows.LEVEL.desc}</td></tr>
+  `;
+
+  const summary = `【曾氏抄寫速度評估 (${norm.label})】\n` +
+    `• 限時 ${mins} 分鐘共抄寫 ${total} 字（錯漏 ${err} 字），淨抄寫速度為 ${netSpeed.toFixed(1)} 字/分鐘（同年級常模 ${mean}±${sd} 字/分，Z = ${zSpeed.toFixed(2)}，約第 ${prSpeed} 百分位），屬「${speedDesc}」。\n` +
+    `• 抄寫正確率為 ${accPct.toFixed(1)}%（${accDesc}）。\n` +
+    `• 整體結論：${overallDesc}。`;
+  document.getElementById('summaryText').textContent = summary;
+  document.getElementById('resultCard').style.display = 'block';
+
+  // 更新隱藏標準表供 index_9.html 擷取
+  Object.keys(rows).forEach(k => {
+    const tr = document.querySelector(`#msoEmrTable tr[data-mso-row="${k}"]`);
+    if (tr) {
+      tr.querySelector('[data-mso-col="raw"]').textContent = rows[k].raw;
+      tr.querySelector('[data-mso-col="pct"]').textContent = rows[k].pct;
+      tr.querySelector('[data-mso-col="desc"]').textContent = rows[k].desc;
+    }
+  });
+
+  lastPayload = {
+    tool: TOOL_KEY,
+    timestamp: Date.now(),
+    patient: { name: document.getElementById('caseName').value.trim() },
+    rows: rows,
+    summary: summary
+  };
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(lastPayload)); } catch (e) {}
+  publishToParent();
+}
+
+function publishToParent(requestId) {
+  if (window.parent && window.parent !== window && lastPayload) {
+    window.parent.postMessage({
+      type: 'MSO_EMR_RESULT',
+      tool: TOOL_KEY,
+      requestId: requestId || null,
+      payload: lastPayload
+    }, '*');
+  }
+}
+
+function copySummary() {
+  const txt = document.getElementById('summaryText').textContent;
+  navigator.clipboard?.writeText(txt);
+  publishToParent();
+  alert('已複製摘要並同步結果至病歷系統！');
+}
+
+function resetForm() {
+  document.getElementById('totalChars').value = 0;
+  document.getElementById('errorChars').value = 0;
+  document.getElementById('resultCard').style.display = 'none';
+}
+
+window.addEventListener('message', ev => {
+  if (ev.source !== window.parent || !ev.data) return;
+  if (ev.data.type === 'MSO_EMR_REQUEST') {
+    if (ev.data.patient?.name) document.getElementById('caseName').value = ev.data.patient.name;
+    publishToParent(ev.data.requestId);
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('testDate').value = new Date().toISOString().split('T')[0];
+  updateNormHint();
+  if (window.parent && window.parent !== window) {
+    try {
+      const pName = window.parent.document.querySelector('.doc-section.active .sync-name')?.value;
+      if (pName) document.getElementById('caseName').value = pName;
+    } catch (e) {}
+  }
+});
+</script>
+</body>
+</html>
