@@ -2323,7 +2323,7 @@
       kind: 'table',
       title: '兒童動作評估套組第三版 (MABC-3)',
       short: 'MABC-3',
-      url: 'https://chi14957633-wq.github.io/mabc3-norm/',
+      url: 'mabc3.html',
       family: 'mabc',
       overall: 'TOTAL',
       cols: [['raw', '原始分 / 項目分'], ['std', '標準分'], ['pct', '百分位數'], ['desc', '表現等級']],
@@ -2355,7 +2355,7 @@
       kind: 'table',
       title: '布魯氏動作精練度測驗第二版 (BOT-2)',
       short: 'BOT-2',
-      url: 'https://chi14957633-wq.github.io/bot2-norm/',
+      url: 'bot2.html',
       family: 'bot',
       overall: 'TOTAL',
       cols: [['std', '量表分 / 標準分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2372,7 +2372,7 @@
       kind: 'table',
       title: '布魯氏動作精練度測驗第三版 (BOT-3)',
       short: 'BOT-3',
-      url: 'https://chi14957633-wq.github.io/bot3-norm/',
+      url: 'bot3.html',
       family: 'bot',
       overall: 'TOTAL',
       cols: [['std', '量表分 / 標準分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2389,7 +2389,7 @@
       kind: 'table',
       title: '視覺感知測驗第四版 (TVPS-4)',
       short: 'TVPS-4',
-      url: 'https://chi14957633-wq.github.io/tvps4-norm/',
+      url: 'tvps4.html',
       family: 'tvps',
       overall: 'OVERALL',
       cols: [['raw', '原始分'], ['std', '量表分'], ['pct', '百分位數'], ['desc', '表現等級']],
@@ -2409,7 +2409,7 @@
       kind: 'table',
       title: '發展性眼球運動測驗 (DEM)',
       short: 'DEM',
-      url: 'https://chi14957633-wq.github.io/dem-norm/',
+      url: 'dem.html,
       family: 'dem',
       overall: 'RATIO',
       cols: [['raw', '時間 / 比率'], ['pct', '百分位數'], ['desc', '表現等級 / 類型']],
@@ -2424,7 +2424,7 @@
       kind: 'table',
       title: '視覺-動作統整發展測驗 (Beery VMI-6)',
       short: 'Beery-VMI',
-      url: 'https://chi14957633-wq.github.io/vmi6-norm/',
+      url: 'vmi6.html',
       family: 'beery',
       overall: 'VMI',
       cols: [['std', '標準分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2439,7 +2439,7 @@
       kind: 'table',
       title: '皮巴迪動作發展量表第二版 (PDMS-2)',
       short: 'PDMS-2',
-      url: 'https://chi14957633-wq.github.io/pdms2-norm/',
+      url: 'pdms2.html',
       family: 'pdms',
       overall: 'TMQ',
       cols: [['std', '商數 / 標準分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2454,7 +2454,7 @@
       kind: 'table',
       title: '感覺處理能力剖析量表 (SPM)',
       short: 'SPM',
-      url: 'https://chi14957633-wq.github.io/spm-norm/',
+      url: 'spm.html',
       family: 'spm',
       overall: 'TOTAL',
       cols: [['raw', 'T 分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2470,7 +2470,7 @@
       kind: 'table',
       title: '曾氏抄寫速度評估',
       short: 'Tseng-HW',
-      url: 'https://chi14957633-wq.github.io/tseng-norm/',
+      url: 'tseng.html',
       family: 'tseng',
       overall: 'LEVEL',
       cols: [['raw', '數值'], ['pct', '百分位數'], ['desc', '描述／年級比較']],
@@ -2548,8 +2548,8 @@
           <span class="tool-title" style="text-decoration:underline;">感覺統合及兒童行為觀察表 (SICO)：</span>
           <span class="tool-status-pill" data-status="empty">未擷取</span>
           <span class="tool-btn-group no-print">
-            <button class="mini-action-btn" onclick="regenerateToolAnalysis('SICO', { triggerEl: this })">↻ 生成分析</button>
-            <button class="mini-action-btn" onclick="clearToolResult('SICO', this)">🧹 清除</button>
+            <button class="mini-action-btn" onclick="regenerateToolAnalysis('SICO')">↻ 生成分析</button>
+            <button class="mini-action-btn" onclick="clearToolResult('SICO')">🧹 清除</button>
           </span>
           <span class="sico-sync-badge"></span>
         </div>
@@ -2577,7 +2577,7 @@
     const bodyRows = schema.rows.map(row => {
       const isOverall = row.key === schema.overall || /TOTAL|OVERALL|LEVEL|RATIO/i.test(row.key);
       const trClass = isOverall ? ' class="inner-total-row"' : '';
-      const cells = schema.cols.map(c => `<td><input type="text" class="cell-input" data-col="${c[0]}" oninput="onToolCellInput('${schema.short}', this)"></td>`).join('');
+      const cells = schema.cols.map(c => `<td><input type="text" class="cell-input" data-col="${c[0]}" oninput="onToolCellInput('${schema.short}')"></td>`).join('');
       return `
             <tr data-row="${row.key}"${trClass}>
               <td>${row.label}</td>
@@ -2587,7 +2587,7 @@
 
     const openBtn = schema.url
       ? `<button class="mini-action-btn" onclick="openToolModal('${schema.short}', this)">🧮 開啟評估</button>`
-      : `<button class="mini-action-btn" onclick="focusToolTable('${schema.short}', this)">✍️ 輸入分數</button>`;
+      : `<button class="mini-action-btn" onclick="focusToolTable('${schema.short}')">✍️ 輸入分數</button>`;
 
     return `
       <div class="tool-section-wrap" data-tool-key="${schema.short}" data-tool-kind="table">
@@ -2596,8 +2596,8 @@
           <span class="tool-status-pill" data-status="empty">未擷取</span>
           <span class="tool-btn-group no-print">
             ${openBtn}
-            <button class="mini-action-btn" onclick="regenerateToolAnalysis('${schema.short}', { triggerEl: this })">↻ 生成分析</button>
-            <button class="mini-action-btn" onclick="clearToolResult('${schema.short}', this)">🧹 清除</button>
+            <button class="mini-action-btn" onclick="regenerateToolAnalysis('${schema.short}')">↻ 生成分析</button>
+            <button class="mini-action-btn" onclick="clearToolResult('${schema.short}')">🧹 清除</button>
           </span>
         </div>
         <table class="inner-table" data-norm-table="${schema.short}">
@@ -3126,14 +3126,6 @@
   };
 
   function findToolWrap(toolKey, root) {
-    if (root && root.nodeType === 1) {
-      if (root.classList && root.classList.contains('tool-section-wrap')) return root;
-      const closestWrap = root.closest ? root.closest('.tool-section-wrap') : null;
-      if (closestWrap) return closestWrap;
-    }
-    if (!root && typeof activeToolWrap !== 'undefined' && activeToolWrap && activeToolWrap.dataset.toolKey === toolKey && document.body.contains(activeToolWrap)) {
-      return activeToolWrap;
-    }
     const scope = root || document.querySelector('.doc-section.active') || document;
     return scope.querySelector(`.tool-section-wrap[data-tool-key="${toolKey}"]`);
   }
@@ -3285,7 +3277,7 @@
   function regenerateToolAnalysis(toolKey, options) {
     const opts = options || {};
     const schema = TOOL_SCHEMAS[toolKey];
-    const wrap = opts.wrap || findToolWrap(toolKey, opts.triggerEl);
+    const wrap = findToolWrap(toolKey);
     if (!schema || !wrap) return false;
 
     const resultEl = wrap.querySelector('.ta-text[data-analysis-type="result"]');
@@ -3356,16 +3348,14 @@
     if (el) el.dataset.auto = '0';
   }
 
-  function onToolCellInput(toolKey, inputEl) {
-    const wrap = findToolWrap(toolKey, inputEl);
+  function onToolCellInput(toolKey) {
+    const wrap = findToolWrap(toolKey);
     if (!wrap) return;
     setToolStatus(wrap, 'manual', '手動輸入中');
-    const secId = (wrap.closest('.doc-section') || {}).id || 'default';
-    const timerKey = secId + '_' + toolKey;
     onToolCellInput._timers = onToolCellInput._timers || {};
-    clearTimeout(onToolCellInput._timers[timerKey]);
-    onToolCellInput._timers[timerKey] = setTimeout(() => {
-      regenerateToolAnalysis(toolKey, { silent: true, wrap: wrap });
+    clearTimeout(onToolCellInput._timers[toolKey]);
+    onToolCellInput._timers[toolKey] = setTimeout(() => {
+      regenerateToolAnalysis(toolKey, { silent: true });
       saveToolSnapshot(toolKey, wrap);
       scheduleAutosave();
     }, 700);
@@ -3383,8 +3373,8 @@
     }, 700);
   }
 
-  function focusToolTable(toolKey, btnEl) {
-    const wrap = findToolWrap(toolKey, btnEl);
+  function focusToolTable(toolKey) {
+    const wrap = findToolWrap(toolKey);
     if (!wrap) return;
     const first = wrap.querySelector('input.cell-input');
     if (first) {
@@ -3409,8 +3399,8 @@
     });
   }
 
-  function clearToolResult(toolKey, btnEl) {
-    const wrap = findToolWrap(toolKey, btnEl);
+  function clearToolResult(toolKey) {
+    const wrap = findToolWrap(toolKey);
     if (!wrap) return;
     if (!confirm('確定清除此評估工具的已填分數與自動分析？（本機暫存亦會移除）')) return;
     wrap.querySelectorAll('input.cell-input').forEach(inp => inp.value = '');
@@ -3547,7 +3537,7 @@
   let cloudDirty = false;
   let cloudEverSynced = false;
   function currentCaseKey() {
-    const sec = wrap.closest('.doc-section') || document.querySelector('.doc-section.active');
+    const sec = document.querySelector('.doc-section.active');
     const name = (sec && sec.querySelector('.sync-name') ? sec.querySelector('.sync-name').value : '').trim();
     if (!name) return '';
     const ay = (document.getElementById('academicYearControl') ? document.getElementById('academicYearControl').value : '').trim();
@@ -3578,7 +3568,6 @@
 
   // ================= Iframe 評估工具 Modal =================
   let activeToolKey = null;
-  let activeToolWrap = null;
   let toolPollTimer = null;
   let toolSessionStart = 0;
 
@@ -3589,7 +3578,6 @@
       return;
     }
     activeToolKey = toolKey;
-    activeToolWrap = btnEl ? findToolWrap(toolKey, btnEl) : findToolWrap(toolKey);
     toolSessionStart = Date.now();
     document.getElementById('toolModalTitle').textContent = schema.title;
     document.getElementById('toolModalSub').textContent = 'Iframe 內嵌評估 · 完成後自動回填至報告';
@@ -3610,7 +3598,6 @@
     const iframe = document.getElementById('toolIframe');
     setTimeout(() => { if (!mask.classList.contains('open')) iframe.src = 'about:blank'; }, 50);
     activeToolKey = null;
-    activeToolWrap = null;
   }
 
   function reloadToolIframe() {
@@ -3921,7 +3908,7 @@
 
   function applyToolResult(toolKey, rows, source) {
     const schema = TOOL_SCHEMAS[toolKey];
-    const wrap = findToolWrap(toolKey, activeToolWrap);
+    const wrap = findToolWrap(toolKey);
     if (!schema || !wrap || !rows) return 0;
 
     const table = wrap.querySelector('table[data-norm-table]');
@@ -3958,7 +3945,7 @@
     syncToolEmptyState(wrap);
 
     // 同步寫入標準化通道，兼容既有「同步常模數據」機制
-    const sec = wrap.closest('.doc-section') || document.querySelector('.doc-section.active');
+    const sec = document.querySelector('.doc-section.active');
     const patient = {
       name: (sec && sec.querySelector('.sync-name') ? sec.querySelector('.sync-name').value : ''),
       dob: (sec && sec.querySelector('.sync-dob') ? sec.querySelector('.sync-dob').value : '')
@@ -3969,7 +3956,7 @@
       }));
     } catch (e) {}
 
-    regenerateToolAnalysis(toolKey, { silent: true, wrap: wrap });
+    regenerateToolAnalysis(toolKey, { silent: true });
     saveToolSnapshot(toolKey, wrap);
     scheduleAutosave();
     return count;
@@ -4003,13 +3990,13 @@
       if (result && result.rows && Object.keys(result.rows).length && result.fresh !== false) {
         applyToolResult(activeToolKey, result.rows, result.source);
       } else {
-        const wrap = findToolWrap(activeToolKey, activeToolWrap);
+        const wrap = findToolWrap(activeToolKey);
         const hasAny = wrap && Array.from(wrap.querySelectorAll('input.cell-input')).some(i => i.value !== '');
         if (!hasAny) {
           alert('尚未取得評估數據。\n\n請先在 Iframe 完成評估並按「🔄 擷取結果」，或使用「📋 手動貼上」。');
           return;
         }
-        regenerateToolAnalysis(activeToolKey, { silent: true, wrap: wrap });
+        regenerateToolAnalysis(activeToolKey, { silent: true });
       }
     }
     closeToolModal();
@@ -4209,7 +4196,7 @@
       if (confirm('尚未設定雲端後端。要現在設定嗎？')) openBackendSettings();
       return;
     }
-    const sec = wrap.closest('.doc-section') || document.querySelector('.doc-section.active');
+    const sec = document.querySelector('.doc-section.active');
     const name = (sec && sec.querySelector('.sync-name') ? sec.querySelector('.sync-name').value : '').trim();
     if (!name) {
       alert('請先在報告中填寫「個案姓名」，再上傳雲端。');
