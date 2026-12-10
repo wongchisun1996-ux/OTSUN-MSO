@@ -2367,7 +2367,7 @@
       kind: 'table',
       title: '視覺感知測驗第四版 (TVPS-4)',
       short: 'TVPS-4',
-      url: 'https://chi14957633-wq.github.io/tvps4-norm/',
+      url: 'tvps4.html',
       family: 'tvps',
       overall: 'OVERALL',
       cols: [['raw', '原始分'], ['std', '量表分'], ['pct', '百分位數'], ['desc', '表現等級']],
@@ -2387,7 +2387,7 @@
       kind: 'table',
       title: '發展性眼球運動測驗 (DEM)',
       short: 'DEM',
-      url: 'https://chi14957633-wq.github.io/dem-norm/',
+      url: 'dem.html',
       family: 'dem',
       overall: 'RATIO',
       cols: [['raw', '時間 / 比率'], ['pct', '百分位數'], ['desc', '表現等級 / 類型']],
@@ -2402,7 +2402,7 @@
       kind: 'table',
       title: '視覺-動作統整發展測驗 (Beery VMI-6)',
       short: 'Beery-VMI',
-      url: '',
+      url: 'vmi6.html',
       family: 'beery',
       overall: 'VMI',
       cols: [['std', '標準分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2417,7 +2417,7 @@
       kind: 'table',
       title: '皮巴迪動作發展量表第二版 (PDMS-2)',
       short: 'PDMS-2',
-      url: '',
+      url: 'pdms2.html',
       family: 'pdms',
       overall: 'TMQ',
       cols: [['std', '商數 / 標準分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2432,7 +2432,7 @@
       kind: 'table',
       title: '感覺處理能力剖析量表 (SPM)',
       short: 'SPM',
-      url: '',
+      url: 'spm.html',
       family: 'spm',
       overall: 'TOTAL',
       cols: [['raw', 'T 分'], ['pct', '百分位數'], ['desc', '描述性等級']],
@@ -2448,7 +2448,7 @@
       kind: 'table',
       title: '曾氏抄寫速度評估',
       short: 'Tseng-HW',
-      url: '',
+      url: 'tseng.html',
       family: 'tseng',
       overall: 'LEVEL',
       cols: [['raw', '數值'], ['pct', '百分位數'], ['desc', '描述／年級比較']],
@@ -2716,12 +2716,16 @@
   function collectAllNormDataFromStorage() {
     const found = {};
     const toolPatterns = [
-      { key: 'MABC-3', regex: /mabc[-_]?3/i },
-      { key: 'MABC-2', regex: /mabc[-_]?2/i },
-      { key: 'BOT-2', regex: /bot[-_]?2/i },
-      { key: 'BOT-3', regex: /bot[-_]?3/i },
-      { key: 'TVPS-4', regex: /tvps[-_]?4/i },
-      { key: 'DEM', regex: /\bdem\b|dem[-_]/i }
+  { key: 'MABC-3', regex: /mabc[-_]?3/i },
+  { key: 'MABC-2', regex: /mabc[-_]?2/i },
+  { key: 'BOT-2', regex: /bot[-_]?2/i },
+  { key: 'BOT-3', regex: /bot[-_]?3/i },
+  { key: 'TVPS-4', regex: /tvps[-_]?4/i },
+  { key: 'DEM', regex: /\bdem\b|dem[-_]/i },
+  { key: 'Beery-VMI', regex: /beery|vmi[-_]?6/i },
+  { key: 'PDMS-2', regex: /pdms[-_]?2/i },
+  { key: 'Tseng-HW', regex: /tseng/i },
+  { key: 'SPM', regex: /\bspm\b|spm[-_]/i }
     ];
 
     // 1. 優先讀取標準化共用通道 mso_norm_sync_<TOOL>
