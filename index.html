@@ -689,6 +689,23 @@
   .mini-action-btn:hover {
     background: #dbeafe;
   }
+  .mini-action-btn.btn-ai {
+    background: #f5f3ff;
+    border-color: #c4b5fd;
+    color: #6d28d9;
+    font-weight: 600;
+  }
+  .mini-action-btn.btn-ai:hover {
+    background: #ede9fe;
+    border-color: #a78bfa;
+  }
+  .mini-action-btn.btn-ai:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+  .tool-status-pill[data-status="ai"] { background: #ede9fe; color: #5b21b6; }
+  .tool-status-pill[data-status="loading"] { background: #e0f2fe; color: #0369a1; }
+
 
   .sync-tag {
     font-size: 8pt;
@@ -1230,6 +1247,7 @@
       <option value="multi-page">📄 列印調整：內容過長自動分頁</option>
     </select>
     <button class="btn btn-norm" onclick="syncNormResultsToActiveReport(false)" title="從 MABC-3 / BOT-2 / BOT-3 / TVPS-4 / DEM 等常模計算頁直接帶入最新結果">📥 同步常模數據</button>
+    <button class="btn" style="background:#7c3aed;color:#fff;" onclick="runAllToolsAiAnalysis()" title="使用 Gemini AI 為目前報告中所有已填寫的評估工具生成深度結果解釋與臨床分析/推理">✨ AI 臨床分析</button>
     <button class="btn btn-secondary" onclick="syncBasicInfoAcrossReports()" title="將目前頁面的基本資料同步套用至初評、跟進、結案及日報">🔄 同步個案資料</button>
     <button class="btn btn-cloud" onclick="uploadCurrentCaseToCloud(this)" title="將目前病歷上傳到 Google Sheets 後端">☁️ 上傳雲端</button>
     <button class="btn btn-cloud" onclick="openCloudCases()" title="從 Google Sheets 下載已存病歷">⬇️ 雲端下載</button>
@@ -2240,6 +2258,10 @@
       <input type="url" id="cloudUrlInput" value="https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
       <div class="settings-note">已內建本專案預設 Web App 網址；如需更換，可在 Apps Script「部署 → 管理部署」複製新網址。</div>
 
+      <label for="geminiModelInput">Gemini AI 模型名稱（選填，預設 gemini-2.5-flash）</label>
+      <input type="text" id="geminiModelInput" value="gemini-2.5-flash" placeholder="例如：gemini-2.5-flash 或 gemini-2.5-pro" autocomplete="off">
+      <div class="settings-note">點擊評估工具旁的「✨ AI 臨床推理」時，前端會把個案基本資料、臨床觀察與該工具分數傳送至後端 Apps Script，呼叫 Gemini API 產出結果解釋與臨床推理（需於 Apps Script 指令碼屬性設定 <b>GEMINI_API_KEY</b>）。</div>
+
       <label for="cloudTokenInput">存取 Token</label>
       <input type="text" id="cloudTokenInput" value="MSO-7f3k9x2a8c1d4e7A" placeholder="與 Apps Script 指令碼屬性 MSO_TOKEN 一致" autocomplete="off">
       <div class="settings-note">Token 只存於本機瀏覽器，用於阻擋未授權寫入；請在 Apps Script 專案設定 → 指令碼屬性新增 <b>MSO_TOKEN</b>。</div>
@@ -2636,7 +2658,8 @@
           <span class="tool-title" style="text-decoration:underline;">感覺統合及兒童行為觀察表 (SICO)：</span>
           <span class="tool-status-pill" data-status="empty">未擷取</span>
           <span class="tool-btn-group no-print">
-            <button class="mini-action-btn" onclick="regenerateToolAnalysis('SICO')">↻ 生成分析</button>
+            <button class="mini-action-btn btn-ai" onclick="generateToolAiAnalysis('SICO', this)" title="透過後端 Gemini AI 生成個人化結果解釋與臨床推理">✨ AI 臨床推理</button>
+            <button class="mini-action-btn" onclick="regenerateToolAnalysis('SICO')" title="使用本機規則庫快速生成">↻ 規則生成</button>
             <button class="mini-action-btn" onclick="clearToolResult('SICO')">🧹 清除</button>
           </span>
           <span class="sico-sync-badge"></span>
@@ -2684,7 +2707,8 @@
           <span class="tool-status-pill" data-status="empty">未擷取</span>
           <span class="tool-btn-group no-print">
             ${openBtn}
-            <button class="mini-action-btn" onclick="regenerateToolAnalysis('${schema.short}')">↻ 生成分析</button>
+            <button class="mini-action-btn btn-ai" onclick="generateToolAiAnalysis('${schema.short}', this)" title="透過後端 Gemini AI 生成個人化結果解釋與臨床推理">✨ AI 臨床推理</button>
+            <button class="mini-action-btn" onclick="regenerateToolAnalysis('${schema.short}')" title="使用本機規則庫快速生成">↻ 規則生成</button>
             <button class="mini-action-btn" onclick="clearToolResult('${schema.short}')">🧹 清除</button>
           </span>
         </div>
@@ -4157,28 +4181,234 @@
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec';
+
+  // ================= Gemini AI 評估結果解釋與臨床分析/推理 =================
+  function collectCaseContextForAi() {
+    const sec = document.querySelector('.doc-section.active') || document;
+    const reportType = (sec.id || '').replace('sec-', '') || 'initial';
+    const reportNames = { initial: '初評報告', followup: '跟進報告', closing: '結案報告', daily: '治療日報' };
+    const role = (document.getElementById('therapistAccountRole') || {}).value || '職業治療';
+
+    const val = (sel) => {
+      const el = sec.querySelector(sel);
+      if (!el) return '';
+      if (el.classList.contains('multi-select-dropdown')) return el.dataset.values || '';
+      if ('value' in el) return (el.value || '').trim();
+      return (el.textContent || '').trim();
+    };
+
+    const observations = [];
+    sec.querySelectorAll('.obs-line').forEach(line => {
+      const lbl = (line.querySelector('.obs-label')?.textContent || '').replace(/[：:]/g, '').trim();
+      const v = (line.querySelector('.obs-val')?.textContent || '').trim();
+      if (lbl && v) observations.push(`${lbl}：${v}`);
+    });
+
+    const chiefInput = sec.querySelector('tr.info-row td[colspan="6"] input.inline-input');
+    const chiefComplaint = chiefInput ? chiefInput.value.trim() : '';
+
+    return {
+      profession: role,
+      reportType: reportNames[reportType] || reportType,
+      name: val('.sync-name'),
+      gender: val('.sync-gender'),
+      age: val('.sync-age'),
+      dob: val('.sync-dob'),
+      evalDate: val('.sync-evaldate'),
+      school: val('.sync-school'),
+      placement: val('.sync-placement'),
+      diagnosis: val('.sync-diag'),
+      medicalHistory: val('.sync-medhist'),
+      specialCondition: val('.sync-cond'),
+      therapyMode: val('.sync-mode'),
+      therapyFrequency: val('.sync-freq'),
+      chiefComplaint: chiefComplaint,
+      clinicalObservations: observations
+    };
+  }
+
+  function collectToolPayloadForAi(toolKey) {
+    const schema = TOOL_SCHEMAS[toolKey];
+    const wrap = findToolWrap(toolKey);
+    if (!schema || !wrap) return null;
+
+    if (schema.kind === 'checklist') {
+      const groups = {};
+      let totalChecked = 0;
+      wrap.querySelectorAll('.sico-group').forEach(group => {
+        const gKey = group.dataset.sicoGroup || '未分類';
+        const items = [];
+        group.querySelectorAll('.chk-item.checked').forEach(chk => {
+          const label = chk.textContent.trim();
+          if (label && label !== '無') {
+            items.push(label);
+            totalChecked++;
+          }
+        });
+        if (items.length) groups[gKey] = items;
+      });
+      return {
+        toolKey: 'SICO',
+        toolTitle: schema.title,
+        kind: 'checklist',
+        totalChecked: totalChecked,
+        checkedByDomain: groups
+      };
+    }
+
+    const { entries } = readToolEntries(toolKey);
+    const filledRows = entries
+      .filter(e => e.raw !== null || e.std !== null || e.pct !== null || (e.desc && e.desc.trim() !== ''))
+      .map(e => ({
+        key: e.key,
+        label: e.label,
+        raw: e.raw,
+        std: e.std,
+        pct: e.pct,
+        desc: e.desc || '',
+        normLevel: e.level ? `${e.level.label}（${e.level.desc}）` : ''
+      }));
+
+    return {
+      toolKey: schema.short,
+      toolTitle: schema.title,
+      family: schema.family,
+      kind: 'table',
+      rows: filledRows
+    };
+  }
+
+  async function generateToolAiAnalysis(toolKey, btnEl) {
+    const schema = TOOL_SCHEMAS[toolKey];
+    const wrap = findToolWrap(toolKey);
+    if (!schema || !wrap) return false;
+
+    if (!toolHasData(wrap)) {
+      alert(`請先在「${schema.title}」填入評估分數或勾選觀察項目，再使用 AI 臨床推理。`);
+      return false;
+    }
+
+    if (!cloudConfigured()) {
+      if (confirm('使用 Gemini AI 需要透過已部署的 Google Apps Script 後端呼叫 API（保護 API Key 不外洩）。要現在開啟後端設定嗎？')) {
+        openBackendSettings();
+      }
+      return false;
+    }
+
+    const resultEl = wrap.querySelector('.ta-text[data-analysis-type="result"]');
+    const clinicalEl = wrap.querySelector('.ta-text[data-analysis-type="clinical"]');
+    if (!resultEl || !clinicalEl) return false;
+
+    if ((resultEl.dataset.auto === '0' || clinicalEl.dataset.auto === '0') &&
+        !confirm(`「${schema.title}」的分析文字已有手動修改，確定要以 Gemini AI 重新覆寫嗎？`)) {
+      return false;
+    }
+
+    const origText = btnEl ? btnEl.textContent : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = '⏳ AI 推理中…';
+    }
+    setToolStatus(wrap, 'loading', 'Gemini 推理中…');
+
+    try {
+      const modelName = (localStorage.getItem('mso_gemini_model') || 'gemini-2.5-flash').trim();
+      const payload = {
+        model: modelName,
+        caseContext: collectCaseContextForAi(),
+        toolData: collectToolPayloadForAi(toolKey)
+      };
+
+      const res = await cloudCall('analyze_tool', payload, 45000);
+      const aiResult = (res.resultText || res.result || '').trim();
+      const aiClinical = (res.clinicalText || res.clinical || '').trim();
+
+      if (!aiResult && !aiClinical) {
+        throw new Error('Gemini AI 回傳內容為空，請稍後再試。');
+      }
+
+      if (aiResult) {
+        resultEl.textContent = aiResult;
+        resultEl.dataset.auto = '1';
+      }
+      if (aiClinical) {
+        clinicalEl.textContent = aiClinical;
+        clinicalEl.dataset.auto = '1';
+      }
+
+      const timeStr = new Date().toLocaleTimeString('zh-HK', { hour12: false });
+      setToolStatus(wrap, 'ai', `✨ AI 已推理 ${timeStr}`);
+      wrap.dataset.updatedAt = new Date().toISOString();
+      syncToolEmptyState(wrap);
+      saveToolSnapshot(toolKey, wrap);
+      scheduleAutosave();
+      return true;
+    } catch (err) {
+      console.error('Gemini AI 分析失敗：', err);
+      setToolStatus(wrap, 'error', 'AI 推理失敗');
+      alert(`「${schema.title}」Gemini AI 推理失敗：\n${err.message || err}\n\n提示：請確認後端 Code.gs 已更新支援 analyze_tool 並設定 GEMINI_API_KEY，或先使用「↻ 規則生成」作為離線備援。`);
+      return false;
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = origText || '✨ AI 臨床推理';
+      }
+    }
+  }
+
+  async function runAllToolsAiAnalysis() {
+    const sec = document.querySelector('.doc-section.active') || document;
+    const wraps = Array.from(sec.querySelectorAll('.tool-section-wrap')).filter(w => toolHasData(w));
+    if (!wraps.length) {
+      alert('目前頁面尚未有已填寫數據或勾選項目的評估工具。');
+      return;
+    }
+    if (!cloudConfigured()) {
+      if (confirm('尚未設定後端 Web App 網址，要現在設定嗎？')) openBackendSettings();
+      return;
+    }
+    let successCount = 0;
+    for (const w of wraps) {
+      const tKey = w.dataset.toolKey;
+      const btn = w.querySelector('.btn-ai');
+      const ok = await generateToolAiAnalysis(tKey, btn);
+      if (ok) successCount++;
+    }
+    if (successCount > 0) {
+      alert(`✅ 已完成 ${successCount} 項評估工具的 Gemini AI 結果解釋與臨床推理！`);
+    }
+  }
+
   const DEFAULT_CLOUD_TOKEN = 'MSO-7f3k9x2a8c1d4e7A';
 
   function getCloudConfig() {
     const savedUrl = (localStorage.getItem('mso_cloud_url') || '').trim();
     const savedToken = (localStorage.getItem('mso_cloud_token') || '').trim();
+    const savedModel = (localStorage.getItem('mso_gemini_model') || '').trim();
     return {
       url: savedUrl || DEFAULT_CLOUD_URL,
-      token: savedToken || DEFAULT_CLOUD_TOKEN
+      token: savedToken || DEFAULT_CLOUD_TOKEN,
+      model: savedModel || 'gemini-2.5-flash'
     };
   }
 
-  function setCloudConfig(url, token) {
+  function setCloudConfig(url, token, model) {
     localStorage.setItem('mso_cloud_url', (url || '').trim() || DEFAULT_CLOUD_URL);
     localStorage.setItem('mso_cloud_token', (token || '').trim() || DEFAULT_CLOUD_TOKEN);
+    if (model !== undefined) {
+      localStorage.setItem('mso_gemini_model', (model || '').trim() || 'gemini-2.5-flash');
+    }
   }
 
   function resetBackendSettingsToDefault() {
     localStorage.removeItem('mso_cloud_url');
     localStorage.removeItem('mso_cloud_token');
+    localStorage.removeItem('mso_gemini_model');
     document.getElementById('cloudUrlInput').value = DEFAULT_CLOUD_URL;
     document.getElementById('cloudTokenInput').value = DEFAULT_CLOUD_TOKEN;
-    document.getElementById('cloudTestResult').textContent = '✅ 已恢復為本專案預設 Web App 網址與 Token。';
+    const mEl = document.getElementById('geminiModelInput');
+    if (mEl) mEl.value = 'gemini-2.5-flash';
+    document.getElementById('cloudTestResult').textContent = '✅ 已恢復為本專案預設 Web App 網址、Token 與 Gemini 模型。';
     updateCloudBadge('ready', '雲端已設定');
   }
 
@@ -4246,6 +4476,8 @@
     const cfg = getCloudConfig();
     document.getElementById('cloudUrlInput').value = cfg.url;
     document.getElementById('cloudTokenInput').value = cfg.token;
+    const mEl = document.getElementById('geminiModelInput');
+    if (mEl) mEl.value = cfg.model || 'gemini-2.5-flash';
     document.getElementById('cloudTestResult').textContent = '';
     document.getElementById('backendModalMask').classList.add('open');
     document.body.classList.add('modal-open');
@@ -4263,10 +4495,11 @@
   function saveBackendSettings() {
     const url = document.getElementById('cloudUrlInput').value.trim();
     const token = document.getElementById('cloudTokenInput').value.trim();
+    const model = (document.getElementById('geminiModelInput')?.value || 'gemini-2.5-flash').trim();
     if (url && !/^https:\/\/script\.google\.com\/macros\/s\//.test(url)) {
       if (!confirm('網址不是以 https://script.google.com/macros/s/ 開頭，仍要儲存嗎？')) return;
     }
-    setCloudConfig(url, token);
+    setCloudConfig(url, token, model);
     document.getElementById('cloudTestResult').textContent = '✅ 已儲存於本機瀏覽器。';
     updateCloudBadge(url && token ? 'ready' : 'local', url && token ? '雲端已設定' : '僅本機');
   }
