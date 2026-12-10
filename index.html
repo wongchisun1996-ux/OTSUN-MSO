@@ -475,26 +475,47 @@
     vertical-align: middle;
   }
 
-  /* ================= 嵌套評估工具表格 (MABC-3 / MABC-2 / BOT / TVPS / DEM) ================= */
+  /* ================= 嵌套評估工具表格 (完整版顯示樣式) ================= */
   table.inner-table {
     width: 100%;
     border-collapse: collapse;
-    table-layout: fixed;
-    margin: 4px 0 6px 0;
-    font-size: 9.5pt;
+    table-layout: auto;
+    margin: 5px 0 8px 0;
+    font-size: 9.2pt;
+    line-height: 1.35;
+    background: #ffffff;
   }
 
-  table.inner-table td, table.inner-table th {
+  table.inner-table th,
+  table.inner-table td {
     border: 1px solid #000000;
-    padding: 2px 4px;
+    padding: 4px 6px;
     text-align: center;
     vertical-align: middle;
-    height: 6.2mm;
+    min-height: 7mm;
+    word-break: keep-all;
+    overflow-wrap: normal;
   }
 
+  table.inner-table tr.inner-head-row th,
+  table.inner-table tr.inner-head-row td {
+    background-color: #EFEFEF !important;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  table.inner-table th:first-child,
   table.inner-table td:first-child {
     text-align: left;
-    padding-left: 5px;
+    padding-left: 7px;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  table.inner-table tr.inner-total-row td {
+    font-weight: 700;
+    background-color: #F8FAFC !important;
   }
 
   /* ================= 互動輸入、日曆日期與下拉選單樣式 ================= */
@@ -753,11 +774,13 @@
 
   .cell-input {
     width: 100%;
+    min-width: 44px;
     border: none;
     background: transparent;
     text-align: center;
     font-family: var(--doc-font);
-    font-size: 9.5pt;
+    font-size: 9pt;
+    padding: 1px 2px;
     outline: none;
   }
   .cell-input:focus { background: #fef9c3; }
@@ -1098,7 +1121,6 @@
 </style>
 </head>
 <body class="print-fit-single">
-
 <!-- 頂部病歷系統導覽與控制列 -->
 <div class="system-toolbar">
   <div class="toolbar-brand">
@@ -2367,7 +2389,7 @@
       kind: 'table',
       title: '視覺感知測驗第四版 (TVPS-4)',
       short: 'TVPS-4',
-      url: 'tvps4.html',
+      url: 'https://chi14957633-wq.github.io/tvps4-norm/',
       family: 'tvps',
       overall: 'OVERALL',
       cols: [['raw', '原始分'], ['std', '量表分'], ['pct', '百分位數'], ['desc', '表現等級']],
@@ -2387,7 +2409,7 @@
       kind: 'table',
       title: '發展性眼球運動測驗 (DEM)',
       short: 'DEM',
-      url: 'dem.html',
+      url: 'https://chi14957633-wq.github.io/dem-norm/',
       family: 'dem',
       overall: 'RATIO',
       cols: [['raw', '時間 / 比率'], ['pct', '百分位數'], ['desc', '表現等級 / 類型']],
@@ -2547,13 +2569,17 @@
   }
 
   function buildTableToolTemplate(schema) {
-    const colgroup = `<colgroup>${(schema.widths || ['32%', '18%', '18%', '32%']).map(w => `<col style="width:${w};">`).join('')}</colgroup>`;
-    const headRow = schema.cols.map(c => `<td>${c[1]}</td>`).join('');
+    const headCells = [
+      `<th>評估項目 / 分測驗</th>`,
+      ...schema.cols.map(c => `<th>${c[1]}</th>`)
+    ].join('');
 
     const bodyRows = schema.rows.map(row => {
+      const isOverall = row.key === schema.overall || /TOTAL|OVERALL|LEVEL|RATIO/i.test(row.key);
+      const trClass = isOverall ? ' class="inner-total-row"' : '';
       const cells = schema.cols.map(c => `<td><input type="text" class="cell-input" data-col="${c[0]}" oninput="onToolCellInput('${schema.short}')"></td>`).join('');
       return `
-            <tr data-row="${row.key}">
+            <tr data-row="${row.key}"${trClass}>
               <td>${row.label}</td>
               ${cells}
             </tr>`;
@@ -2575,8 +2601,7 @@
           </span>
         </div>
         <table class="inner-table" data-norm-table="${schema.short}">
-          ${colgroup}
-          <tr>${headRow}</tr>
+          <tr class="inner-head-row">${headCells}</tr>
           ${bodyRows}
         </table>
         <div class="tool-analysis" data-analysis-for="${schema.short}">
@@ -2716,16 +2741,16 @@
   function collectAllNormDataFromStorage() {
     const found = {};
     const toolPatterns = [
-  { key: 'MABC-3', regex: /mabc[-_]?3/i },
-  { key: 'MABC-2', regex: /mabc[-_]?2/i },
-  { key: 'BOT-2', regex: /bot[-_]?2/i },
-  { key: 'BOT-3', regex: /bot[-_]?3/i },
-  { key: 'TVPS-4', regex: /tvps[-_]?4/i },
-  { key: 'DEM', regex: /\bdem\b|dem[-_]/i },
-  { key: 'Beery-VMI', regex: /beery|vmi[-_]?6/i },
-  { key: 'PDMS-2', regex: /pdms[-_]?2/i },
-  { key: 'Tseng-HW', regex: /tseng/i },
-  { key: 'SPM', regex: /\bspm\b|spm[-_]/i }
+      { key: 'MABC-3', regex: /mabc[-_]?3/i },
+      { key: 'MABC-2', regex: /mabc[-_]?2/i },
+      { key: 'BOT-2', regex: /bot[-_]?2/i },
+      { key: 'BOT-3', regex: /bot[-_]?3/i },
+      { key: 'TVPS-4', regex: /tvps[-_]?4/i },
+      { key: 'DEM', regex: /\bdem\b|dem[-_]/i },
+      { key: 'Beery-VMI', regex: /beery|vmi[-_]?6/i },
+      { key: 'PDMS-2', regex: /pdms[-_]?2/i },
+      { key: 'Tseng-HW', regex: /tseng/i },
+      { key: 'SPM', regex: /\bspm\b|spm[-_]/i }
     ];
 
     // 1. 優先讀取標準化共用通道 mso_norm_sync_<TOOL>
@@ -2734,6 +2759,10 @@
       const data = parseNormPayload(directRaw);
       if (data) found[tp.key] = data;
     });
+    if (!found['Beery-VMI']) {
+      const vmiAlias = parseNormPayload(localStorage.getItem('mso_norm_sync_VMI-6'));
+      if (vmiAlias) found['Beery-VMI'] = vmiAlias;
+    }
 
     // 2. 掃描同網域 (chi14957633-wq.github.io) 下其他常模網頁儲存的 localStorage 鍵值
     for (let i = 0; i < localStorage.length; i++) {
