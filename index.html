@@ -467,7 +467,16 @@
 
   table.daily-table tr.daily-body td {
     height: 57mm;
+    max-height: 57mm;
     padding: 5px 6px;
+    overflow: hidden;
+  }
+
+  table.daily-table tr.daily-body td .editable-area {
+    height: 100%;
+    max-height: calc(57mm - 10px);
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   table.daily-table tr.daily-sign td {
@@ -895,6 +904,18 @@
     body.print-multi-page table.daily-table {
       page-break-inside: avoid;
       break-inside: avoid;
+    }
+
+    table.daily-table tr.daily-body td {
+      height: 57mm !important;
+      max-height: 57mm !important;
+      overflow: hidden !important;
+    }
+
+    table.daily-table tr.daily-body td .editable-area {
+      height: calc(57mm - 10px) !important;
+      max-height: calc(57mm - 10px) !important;
+      overflow: hidden !important;
     }
 
     .inline-input, .date-input, .inline-select, .obs-val, .multi-select-trigger, .inline-editable-text {
@@ -2339,7 +2360,7 @@
       kind: 'table',
       title: '兒童動作評估套組第二版 (MABC-2)',
       short: 'MABC-2',
-      url: 'mabc2.html',
+      url: 'https://chi14957633-wq.github.io/mabc2-norm/',
       family: 'mabc',
       overall: 'TOTAL',
       cols: [['raw', '項目分'], ['std', '標準分'], ['pct', '百分位數'], ['desc', '表現等級 / 燈號']],
