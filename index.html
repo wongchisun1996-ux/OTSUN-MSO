@@ -757,24 +757,52 @@
 
   .editable-area:focus { background: #fffbeb; }
 
+  /* 強制清除複製貼上夾帶的底線與系統智慧辨識底線 */
+  .editable-area *,
+  .obs-val * {
+    border-bottom: none !important;
+    text-decoration: none !important;
+    background-color: transparent !important;
+    color: inherit !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+  }
+
+  .editable-area a,
+  .obs-val a {
+    pointer-events: none;
+    text-decoration: none !important;
+    border-bottom: none !important;
+    color: inherit !important;
+  }
+
   .obs-line {
     display: flex;
     align-items: flex-start;
-    margin-bottom: 1.5px;
+    margin-bottom: 2px;
   }
+
+  /* 固定寬度 9.2em，讓所有項目的「：」垂直對齊在同一條直線上 */
   .obs-label {
-    white-space: nowrap;
+    width: 9.2em;
     flex-shrink: 0;
+    display: inline-flex;
+    justify-content: space-between;
+    white-space: nowrap;
+    padding-right: 4px;
+    font-weight: 500;
   }
+
   .obs-val {
     flex: 1;
     min-height: 18px;
     outline: none;
     border-bottom: 1px dotted #cbd5e1;
-    padding-left: 3px;
+    padding-left: 2px;
     white-space: pre-wrap;
     word-break: break-word;
   }
+
   .obs-val:focus {
     background: #fffbeb;
     border-bottom: 1px solid #dc2626;
@@ -2796,9 +2824,10 @@
         const meta = CLINICAL_OBS_ITEMS.find(i => i.key === key);
         if (!meta) return;
         const val = savedObsText[key] || '';
+        const cleanTitle = meta.label.replace(/[：:]+$/, '');
         obsHtml += `
           <div class="obs-line" data-obs-key="${key}">
-            <span class="obs-label">${meta.label}</span>
+            <span class="obs-label"><span>${cleanTitle}</span><span>：</span></span>
             <div class="obs-val" contenteditable="true">${val}</div>
           </div>
         `;
@@ -5363,6 +5392,24 @@
     document.addEventListener('change', function (e) {
       if (e.target.closest && e.target.closest('.a4-page')) scheduleAutosave();
     });
+  });
+</script>
+
+<script>
+  document.addEventListener('paste', function(e) {
+    const target = e.target.closest('.editable-area, .obs-val, .inline-editable-text, .ta-text');
+    if (!target) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    if (document.queryCommandSupported && document.queryCommandSupported('insertText')) {
+      document.execCommand('insertText', false, text);
+    } else {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      sel.deleteFromDocument();
+      sel.getRangeAt(0).insertNode(document.createTextNode(text));
+      sel.collapseToEnd();
+    }
   });
 </script>
 </body>
