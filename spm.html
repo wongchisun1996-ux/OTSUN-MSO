@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPM 感覺處理能力剖析量表常模系統</title>
+<style>
+  :root {
+    --primary: #b91c1c;
+    --primary-dark: #991b1b;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .navbar {
+    background: #1e293b; color: #fff; padding: 10px 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .navbar .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-links a {
+    color: #cbd5e1; text-decoration: none; font-size: 13px; padding: 4px 9px; border-radius: 5px;
+  }
+  .nav-links a.active, .nav-links a:hover { background: var(--primary); color: #fff; }
+  .main-container { max-width: 980px; margin: 18px auto; padding: 0 14px 40px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;
+  }
+  .card-header h2 { margin: 0; font-size: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .form-group label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; font-family: inherit;
+  }
+  .sub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .sub-box {
+    border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #f8fafc;
+  }
+  .sub-box strong { display: block; font-size: 14px; margin-bottom: 2px; }
+  .sub-box span.hint { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .dual-input { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dual-input label { font-size: 11.5px; color: #475569; margin-bottom: 2px; display: block; }
+  .dual-input input {
+    width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px;
+    font-size: 14px; text-align: center;
+  }
+  .btn {
+    border: none; border-radius: 7px; padding: 9px 16px; font-size: 14px;
+    font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-ghost { background: #e2e8f0; color: #1e293b; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 14px; }
+  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
+  th { background: #f1f5f9; font-weight: 700; }
+  .pill-typ { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  .pill-mod { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  .pill-def { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  .summary-box {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 12px; white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index_9.html" class="brand">常模與臨床輔助系統</a>
+  <div class="nav-links">
+    <a href="vmi6.html">VMI-6</a>
+    <a href="pdms2.html">PDMS-2</a>
+    <a href="bot3.html">BOT-3</a>
+    <a href="tseng.html">曾氏抄寫速度</a>
+    <a href="spm.html" class="active">SPM 感覺處理</a>
+  </div>
+</nav>
+
+<!-- 供病歷系統讀取的標準化結果表（對應 index_9.html SPM 四列） -->
+<table id="msoEmrTable" data-mso-canonical="1" style="display:none;" aria-hidden="true">
+  <tr><th>評核項目</th><th>T 分</th><th>百分位數</th><th>描述性等級</th></tr>
+  <tr data-mso-row="TOTAL"><td>整體感覺處理 (Total Sensory Processing)</td><td data-mso-col="raw"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td></tr>
+  <tr data-mso-row="PR"><td>前庭本體處理 (Vestibular / Proprioceptive)</td><td data-mso-col="raw"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td></tr>
+  <tr data-mso-row="TA"><td>觸覺處理 (Tactile)</td><td data-mso-col="raw"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td></tr>
+  <tr data-mso-row="VA"><td>視覺及聽覺處理 (Visual / Auditory)</td><td data-mso-col="raw"></td><td data-mso-col="pct"></td><td data-mso-col="desc"></td></tr>
+</table>
+
+<div class="main-container">
+  <div class="card">
+    <div class="card-header">
+      <h2>📅 1. 量表版本與個案資料</h2>
+      <span style="font-size:12px;color:var(--muted);">T ≤ 59 典型功能｜60–69 部分問題｜≥ 70 明顯功能障礙</span>
+    </div>
+    <div class="grid-4">
+      <div class="form-group">
+        <label for="caseName">個案姓名</label>
+        <input type="text" id="caseName" placeholder="自動帶入或手動輸入">
+      </div>
+      <div class="form-group">
+        <label for="testDate">評估日期</label>
+        <input type="date" id="testDate">
+      </div>
+      <div class="form-group">
+        <label for="formVersion">量表版本</label>
+        <select id="formVersion">
+          <option value="SPM_HOME" selected>SPM 家庭表格 (5–12歲)</option>
+          <option value="SPM_CLASS">SPM 教室表格 (5–12歲)</option>
+          <option value="SPMP_HOME">SPM-P 學前家庭表格 (2–5歲)</option>
+          <option value="SPMP_SCHOOL">SPM-P 學前學校表格 (2–5歲)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="raterRole">填表人</label>
+        <select id="raterRole">
+          <option value="家長">家長／主要照顧者</option>
+          <option value="班主任/教師">班主任／科任教師</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>✏️ 2. 輸入各向度原始分（自動換算 T 分）或直接輸入 T 分</h2>
+      <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12.5px;" onclick="resetSpm()">↺ 全部清空</button>
+    </div>
+
+    <div class="sub-grid" id="spmSubGrid"></div>
+
+    <div style="margin-top:14px;text-align:center;">
+      <button type="button" class="btn btn-primary" onclick="calculateSpm()">🔍 換算 SPM T 分常模並同步病歷</button>
+    </div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="card-header">
+      <h2>📊 3. SPM 感覺處理能力常模結果</h2>
+      <span id="versionBadge" style="font-size:13px;font-weight:700;color:#b91c1c;background:#fee2e2;padding:3px 10px;border-radius:6px;"></span>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>報告對應向度</th><th>T 分 (T-Score)</th><th>百分位數 (PR)</th><th>SPM 官方臨床區間</th><th>報告標準等級</th></tr>
+      </thead>
+      <tbody id="spmResultBody"></tbody>
+    </table>
+
+    <div class="summary-box" id="summaryText"></div>
+    <button type="button" class="btn btn-primary" style="width:100%;background:var(--success);" onclick="copySummary()">📋 複製臨床摘要並發送至病歷系統</button>
+  </div>
+</div>
+
+<script>
+const TOOL_KEY = 'SPM';
+const SYNC_KEY = 'mso_norm_sync_SPM';
+
+// 7 大原始分量表（用於原始分 -> T 分換算及彙整至報告 4 大列）
+const SUBSCALES = [
+  { code: 'VIS', name: '視覺處理 (Vision)',            minRaw: 11, maxRaw: 44, meanRaw: 15.2, sdRaw: 4.1 },
+  { code: 'HEA', name: '聽覺處理 (Hearing)',           minRaw: 8,  maxRaw: 32, meanRaw: 10.8, sdRaw: 3.2 },
+  { code: 'TOU', name: '觸覺處理 (Touch)',             minRaw: 11, maxRaw: 44, meanRaw: 14.5, sdRaw: 3.9 },
+  { code: 'BOD', name: '本體覺處理 (Body Awareness)',  minRaw: 10, maxRaw: 40, meanRaw: 13.4, sdRaw: 3.8 },
+  { code: 'BAL', name: '平衡與動作 (Balance & Motion)',minRaw: 11, maxRaw: 44, meanRaw: 14.2, sdRaw: 3.7 },
+  { code: 'TOT', name: '整體感覺系統總分 (Total TOT)', minRaw: 56, maxRaw: 224,meanRaw: 74.5, sdRaw: 16.5 },
+  { code: 'SOC', name: '社會參與 (Social Participation)',minRaw:10,maxRaw: 40, meanRaw: 15.0, sdRaw: 4.4 },
+  { code: 'PLA', name: '動作計畫與構思 (Planning & Ideas)',minRaw:9,maxRaw: 36, meanRaw: 13.6, sdRaw: 4.0 }
+];
+
+let lastPayload = null;
+
+function renderSubInputs() {
+  document.getElementById('spmSubGrid').innerHTML = SUBSCALES.map(s => `
+    <div class="sub-box">
+      <strong>${s.name}</strong>
+      <span class="hint">原始分範圍 ${s.minRaw}–${s.maxRaw} 分（填任一欄即可）</span>
+      <div class="dual-input">
+        <div>
+          <label for="raw_${s.code}">原始分 (Raw)</label>
+          <input type="number" id="raw_${s.code}" min="${s.minRaw}" max="${s.maxRaw}" placeholder="原始分" oninput="onRawInput('${s.code}')">
+        </div>
+        <div>
+          <label for="t_${s.code}">T 分 (40–80)</label>
+          <input type="number" id="t_${s.code}" min="40" max="80" placeholder="T 分">
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function rawToT(sub, rawVal) {
+  if (rawVal <= sub.minRaw) return 40;
+  const z = (rawVal - sub.meanRaw) / sub.sdRaw;
+  const t = Math.round(50 + z * 10);
+  return Math.max(40, Math.min(80, t));
+}
+
+function onRawInput(code) {
+  const sub = SUBSCALES.find(s => s.code === code);
+  const rawEl = document.getElementById('raw_' + code);
+  const tEl = document.getElementById('t_' + code);
+  const val = parseFloat(rawEl.value);
+  if (!isNaN(val) && val > 0) {
+    tEl.value = rawToT(sub, val);
+  }
+}
+
+// SPM 臨床解讀：T 分越高代表困難越明顯（與能力百分位方向相反）
+function interpretT(t) {
+  if (t >= 70) {
+    return {
+      spmZone: '明顯功能障礙 (Definite Dysfunction, T≥70)',
+      pill: 'pill-def',
+      emrDesc: '極低（明顯感覺處理障礙）',
+      pct: t >= 75 ? '1' : '2'
+    };
+  }
+  if (t >= 60) {
+    return {
+      spmZone: '部分問題 (Some Problems, T=60–69)',
+      pill: 'pill-mod',
+      emrDesc: '偏低（部分感覺處理困難）',
+      pct: t >= 65 ? '7' : '16'
+    };
+  }
+  return {
+    spmZone: '典型功能 (Typical, T≤59)',
+    pill: 'pill-typ',
+    emrDesc: '中等（典型感覺處理功能）',
+    pct: '50'
+  };
+}
+
+function getTScore(code) {
+  const v = parseFloat(document.getElementById('t_' + code).value);
+  return isNaN(v) ? null : Math.max(40, Math.min(80, Math.round(v)));
+}
+
+function calculateSpm() {
+  const tVIS = getTScore('VIS');
+  const tHEA = getTScore('HEA');
+  const tTOU = getTScore('TOU');
+  const tBOD = getTScore('BOD');
+  const tBAL = getTScore('BAL');
+  let tTOT = getTScore('TOT');
+
+  // 若未填 TOT 但有填分項，以分項平均推估
+  const availParts = [tVIS, tHEA, tTOU, tBOD, tBAL].filter(x => x !== null);
+  if (tTOT === null && availParts.length > 0) {
+    tTOT = Math.round(availParts.reduce((a, b) => a + b, 0) / availParts.length);
+  }
+
+  // 對應 index_9.html 的 4 大列：TOTAL, PR (前庭/本體取較高困難T分), TA (觸覺), VA (視/聽取較高困難T分)
+  const prCandidates = [tBAL, tBOD].filter(x => x !== null);
+  const tPR = prCandidates.length ? Math.max(...prCandidates) : null;
+
+  const vaCandidates = [tVIS, tHEA].filter(x => x !== null);
+  const tVA = vaCandidates.length ? Math.max(...vaCandidates) : null;
+
+  const domainMap = [
+    { key: 'TOTAL', label: '整體感覺處理 (TOTAL)', t: tTOT },
+    { key: 'PR',    label: '前庭本體處理 (BAL/BOD)', t: tPR },
+    { key: 'TA',    label: '觸覺處理 (TOU)', t: tTOU },
+    { key: 'VA',    label: '視覺及聽覺處理 (VIS/HEA)', t: tVA }
+  ];
+
+  const rows = {};
+  let tbodyHtml = '';
+  const notes = [];
+
+  domainMap.forEach(d => {
+    if (d.t === null) {
+      rows[d.key] = { raw: '', pct: '', desc: '' };
+      tbodyHtml += `<tr><td>${d.label}</td><td>-</td><td>-</td><td>未輸入</td><td>-</td></tr>`;
+    } else {
+      const info = interpretT(d.t);
+      rows[d.key] = { raw: `T=${d.t}`, pct: info.pct, desc: info.emrDesc };
+      tbodyHtml += `<tr>
+        <td>${d.label}</td>
+        <td><strong>${d.t}</strong></td>
+        <td>第 ${info.pct} 百分位</td>
+        <td><span class="${info.pill}">${info.spmZone}</span></td>
+        <td>${info.emrDesc}</td>
+      </tr>`;
+      notes.push(`• ${d.label}：T = ${d.t}，屬「${info.spmZone}」。`);
+    }
+  });
+
+  const verText = document.getElementById('formVersion').selectedOptions[0].textContent;
+  const raterText = document.getElementById('raterRole').value;
+  document.getElementById('versionBadge').textContent = `${verText}｜填表人：${raterText}`;
+  document.getElementById('spmResultBody').innerHTML = tbodyHtml;
+
+  const tSOC = getTScore('SOC');
+  const tPLA = getTScore('PLA');
+  if (tSOC !== null) notes.push(`• 社會參與 (SOC)：T = ${tSOC}（${interpretT(tSOC).spmZone}）。`);
+  if (tPLA !== null) notes.push(`• 動作計畫與構思 (PLA)：T = ${tPLA}（${interpretT(tPLA).spmZone}）。`);
+
+  const summary = `【感覺處理能力剖析量表 (${verText}，由${raterText}填寫)】\n` +
+    (notes.length ? notes.join('\n') : '尚未輸入分數。');
+  document.getElementById('summaryText').textContent = summary;
+  document.getElementById('resultCard').style.display = 'block';
+
+  // 更新隱藏標準表供 index_9.html 擷取
+  Object.keys(rows).forEach(k => {
+    const tr = document.querySelector(`#msoEmrTable tr[data-mso-row="${k}"]`);
+    if (tr) {
+      tr.querySelector('[data-mso-col="raw"]').textContent = rows[k].raw;
+      tr.querySelector('[data-mso-col="pct"]').textContent = rows[k].pct;
+      tr.querySelector('[data-mso-col="desc"]').textContent = rows[k].desc;
+    }
+  });
+
+  lastPayload = {
+    tool: TOOL_KEY,
+    timestamp: Date.now(),
+    patient: { name: document.getElementById('caseName').value.trim() },
+    rows: rows,
+    summary: summary
+  };
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(lastPayload)); } catch (e) {}
+  publishToParent();
+}
+
+function publishToParent(requestId) {
+  if (window.parent && window.parent !== window && lastPayload) {
+    window.parent.postMessage({
+      type: 'MSO_EMR_RESULT',
+      tool: TOOL_KEY,
+      requestId: requestId || null,
+      payload: lastPayload
+    }, '*');
+  }
+}
+
+function copySummary() {
+  const txt = document.getElementById('summaryText').textContent;
+  navigator.clipboard?.writeText(txt);
+  publishToParent();
+  alert('已複製摘要並同步結果至病歷系統！');
+}
+
+function resetSpm() {
+  SUBSCALES.forEach(s => {
+    document.getElementById('raw_' + s.code).value = '';
+    document.getElementById('t_' + s.code).value = '';
+  });
+  document.getElementById('resultCard').style.display = 'none';
+}
+
+window.addEventListener('message', ev => {
+  if (ev.source !== window.parent || !ev.data) return;
+  if (ev.data.type === 'MSO_EMR_REQUEST') {
+    if (ev.data.patient?.name) document.getElementById('caseName').value = ev.data.patient.name;
+    publishToParent(ev.data.requestId);
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('testDate').value = new Date().toISOString().split('T')[0];
+  renderSubInputs();
+  if (window.parent && window.parent !== window) {
+    try {
+      const pName = window.parent.document.querySelector('.doc-section.active .sync-name')?.value;
+      if (pName) document.getElementById('caseName').value = pName;
+    } catch (e) {}
+  }
+});
+</script>
+</body>
+</html>
