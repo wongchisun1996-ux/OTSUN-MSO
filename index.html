@@ -4428,6 +4428,7 @@
   // ================= SICO 核取方塊互動 =================
   function toggleChk(el) {
     el.classList.toggle('checked');
+    if (typeof scheduleAutosave === 'function') scheduleAutosave();
   }
 
   // ================= 跨報告同步基本資料 =================
@@ -4658,8 +4659,8 @@
       // 儲存所有 select 數值
       const selects = Array.from(secEl.querySelectorAll('select')).map(sel => sel.value);
 
-      // 儲存多選下拉選單狀態
-      const multiSelects = Array.from(secEl.querySelectorAll('.multi-select-dropdown')).map(dd => {
+      // 儲存多選下拉選單狀態（僅限基本資料的「曾接受治療」，避免覆蓋臨床觀察與評估工具多選器）
+      const multiSelects = Array.from(secEl.querySelectorAll('.multi-select-dropdown.sync-past-therapy')).map(dd => {
         try { return JSON.parse(dd.dataset.values || '[]'); } catch(e) { return []; }
       });
 
@@ -4682,9 +4683,14 @@
       sections[secKey] = { obsChecked, toolsChecked, obsValues, editables, freqs, inputs, selects, multiSelects, chks, toolResults };
     });
 
+    const activeBtn = document.querySelector('.tab-btn.active');
+    const activeTabMatch = activeBtn && activeBtn.getAttribute('onclick') ? activeBtn.getAttribute('onclick').match(/switchTab\('([^']+)'/) : null;
+    const activeTab = activeTabMatch ? activeTabMatch[1] : 'initial';
+
     return {
       role: document.getElementById('therapistAccountRole').value,
       academicYear: document.getElementById('academicYearControl').value,
+      activeTab,
       dailyCount,
       sections
     };
@@ -4692,6 +4698,13 @@
 
   function restoreWorkspaceState(data) {
     if (!data) return;
+
+    if (data.activeTab) {
+      const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').includes("'" + data.activeTab + "'"));
+      if (targetBtn && typeof switchTab === 'function') {
+        switchTab(data.activeTab, targetBtn);
+      }
+    }
 
     if (data.role) {
       document.getElementById('therapistAccountRole').value = data.role;
@@ -4766,9 +4779,9 @@
           });
         }
 
-        // 7. 還原多選下拉選單
+        // 7. 還原多選下拉選單（僅限 .sync-past-therapy，絕不更動 .obs-picker 與 .tool-picker）
         if (Array.isArray(sData.multiSelects)) {
-          secEl.querySelectorAll('.multi-select-dropdown').forEach((dd, idx) => {
+          secEl.querySelectorAll('.multi-select-dropdown.sync-past-therapy').forEach((dd, idx) => {
             if (Array.isArray(sData.multiSelects[idx])) {
               setMultiSelectValues(dd, sData.multiSelects[idx]);
             }
