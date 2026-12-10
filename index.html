@@ -815,47 +815,72 @@
     justify-content: center;
   }
 
-  /* ================= 列印專用 CSS (自動調整與緊湊消除多餘空白) ================= */
+  /* ================= 列印專用 CSS (仿網頁版 OneDrive 原生 PDF 向量列印體驗) ================= */
+  @page {
+    size: A4 portrait;
+    margin: 10mm 15mm 10mm 15mm;
+  }
+
   @media print {
     html, body {
-      width: 210mm !important;
-      background: #fff !important;
+      width: auto !important;
+      height: auto !important;
+      background: #ffffff !important;
       margin: 0 !important;
       padding: 0 !important;
       overflow: visible !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
-    .system-toolbar, .case-bar, .daily-controls, .no-print, .multi-select-menu {
+
+    .system-toolbar, .case-bar, .daily-controls, .no-print, .multi-select-menu, .modal-mask {
       display: none !important;
     }
+
     .workspace {
       padding: 0 !important;
       margin: 0 !important;
       gap: 0 !important;
       display: block !important;
+      width: 100% !important;
     }
+
     .doc-section { display: none !important; }
-    .doc-section.active { display: block !important; }
+    .doc-section.active { display: block !important; width: 100% !important; }
+
     .a4-responsive-wrapper {
+      width: 100% !important;
       height: auto !important;
       display: block !important;
       margin: 0 !important;
       padding: 0 !important;
-    }
-    .a4-page {
-      transform: none !important;
-      margin-bottom: 0 !important;
+      overflow: visible !important;
     }
 
-    /* 模式 A：自動縮放塞入單頁 A4 */
-    body.print-fit-single .a4-page {
-      width: 210mm !important;
-      height: 296mm !important;
+    .a4-page {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      height: auto !important;
       min-height: 0 !important;
-      max-height: 296mm !important;
-      overflow: hidden !important;
+      max-height: none !important;
+      overflow: visible !important;
       margin: 0 !important;
-      padding: 10mm 16mm 9mm 16mm !important;
+      padding: 0 !important;
       box-shadow: none !important;
+      transform: none !important;
+      zoom: 1 !important;
+      display: block !important;
+      background: #ffffff !important;
+    }
+
+    .a4-page.daily-page {
+      padding-top: 0 !important;
+    }
+
+    /* 單頁自動適配模式：利用原生 zoom 等比縮放，保留全頁向量清晰度且不截斷溢出內容 */
+    body.print-fit-single .a4-page {
+      zoom: var(--print-zoom, 1);
       page-break-after: always;
       break-after: page;
     }
@@ -866,56 +891,98 @@
       break-after: auto !important;
     }
 
-    /* 模式 B：多頁自然分頁 */
+    /* 多頁自然分頁模式：表格與區塊依內容長度自然流暢換頁，如同 OneDrive / Word 網頁版匯出 PDF */
     body.print-multi-page .a4-page {
-      width: 210mm !important;
-      height: auto !important;
-      min-height: 0 !important;
-      margin: 0 !important;
-      padding: 11mm 18mm 11mm 18mm !important;
-      box-shadow: none !important;
-      display: block !important;
+      zoom: 1 !important;
+      page-break-after: always;
+      break-after: page;
     }
 
-    body.print-multi-page .box-h-lg,
-    body.print-multi-page .box-h-md,
-    body.print-multi-page .box-h-sm,
-    body.print-multi-page .box-h-xl,
-    body.print-multi-page .box-h-closing-goal {
-      height: auto !important;
-      min-height: 14mm !important;
+    body.print-multi-page .a4-page:last-of-type,
+    body.print-multi-page #daily-pages-container .a4-responsive-wrapper:last-child .a4-page {
+      page-break-after: auto !important;
+      break-after: auto !important;
     }
 
-    body.print-multi-page .editable-area {
+    /* 釋放螢幕預覽的固定方框高度限制，讓文字與評估表格完整展開不被裁切 */
+    .box-h-lg,
+    .box-h-md,
+    .box-h-sm,
+    .box-h-xl,
+    .box-h-closing-goal {
+      height: auto !important;
+      min-height: 15mm !important;
+    }
+
+    body.print-fit-single .box-h-lg { min-height: 28mm !important; }
+    body.print-fit-single .box-h-md { min-height: 20mm !important; }
+    body.print-fit-single .box-h-sm { min-height: 17mm !important; }
+    body.print-fit-single .box-h-xl { min-height: 36mm !important; }
+    body.print-fit-single .box-h-closing-goal { min-height: 24mm !important; }
+
+    .editable-area {
       min-height: 10mm !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
     }
 
-    body.print-multi-page table.report-table + table.report-table {
+    .report-stack {
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+
+    table.report-table + table.report-table {
       margin-top: -1px !important;
     }
 
-    body.print-multi-page tr.sec-header {
-      page-break-after: avoid;
-      break-after: avoid;
+    /* 避免標題列孤立於頁尾、避免單一橫列或小評估表被腰斬 */
+    tr.sec-header {
+      page-break-after: avoid !important;
+      break-after: avoid !important;
     }
-    body.print-multi-page tr.info-row,
-    body.print-multi-page tr.sign-row,
-    body.print-multi-page table.inner-table,
-    body.print-multi-page table.daily-table {
-      page-break-inside: avoid;
-      break-inside: avoid;
+    tr.info-row,
+    tr.sign-row,
+    table.inner-table tr,
+    table.daily-table {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
     }
 
+    /* 允許長內容區塊與評估工具容器跨頁自然延續 */
+    tr.content-row,
+    table.inner-table,
+    .tool-section-wrap {
+      page-break-inside: auto !important;
+      break-inside: auto !important;
+    }
+
+    /* 日報保持精準三節一頁結構 */
+    table.daily-table {
+      max-width: 100% !important;
+      width: 100% !important;
+    }
     table.daily-table tr.daily-body td {
-      height: 57mm !important;
-      max-height: 57mm !important;
+      height: 55mm !important;
+      max-height: 55mm !important;
+      overflow: hidden !important;
+    }
+    table.daily-table tr.daily-body td .editable-area {
+      height: calc(55mm - 10px) !important;
+      max-height: calc(55mm - 10px) !important;
       overflow: hidden !important;
     }
 
-    table.daily-table tr.daily-body td .editable-area {
-      height: calc(57mm - 10px) !important;
-      max-height: calc(57mm - 10px) !important;
-      overflow: hidden !important;
+    .doc-footer {
+      max-width: 100% !important;
+      width: 100% !important;
+      margin-top: 6px !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    .mso-logo-box {
+      margin-top: 0 !important;
     }
 
     .inline-input, .date-input, .inline-select, .obs-val, .multi-select-trigger, .inline-editable-text {
@@ -4525,11 +4592,14 @@
 
   window.addEventListener('resize', fitAllPagesToScreen);
 
-  // ================= 智慧列印自動縮放演算法 =================
+  // ================= 仿網頁版 OneDrive 原生向量列印演算法 =================
   function resetPrintTransforms() {
-    document.querySelectorAll('.a4-responsive-wrapper').forEach(w => w.style.height = 'auto');
+    document.querySelectorAll('.a4-responsive-wrapper').forEach(w => {
+      w.style.height = 'auto';
+    });
     document.querySelectorAll('.a4-page').forEach(p => {
       p.style.transform = 'none';
+      p.style.removeProperty('--print-zoom');
       const inner = p.querySelector('.page-inner');
       if (inner) {
         inner.style.transform = 'none';
@@ -4542,18 +4612,31 @@
     let minScale = 1;
     const activeSection = document.querySelector('.doc-section.active');
     if (!activeSection) return minScale;
+
+    // 暫時套用列印展開狀態量測真實內容高度（10mm 上下邊界後 A4 可用高度約 277mm ≈ 1046px）
+    const printableHeightPx = 1042;
     activeSection.querySelectorAll('.a4-page').forEach(page => {
       const inner = page.querySelector('.page-inner');
       const footer = page.querySelector('.doc-footer');
       if (!inner) return;
-      const maxA4HeightPx = 1118;
-      const style = window.getComputedStyle(page);
-      const padTop = parseFloat(style.paddingTop) || 38;
-      const padBottom = parseFloat(style.paddingBottom) || 34;
-      const footerH = footer ? (footer.offsetHeight + 8) : 24;
-      const availableInnerH = maxA4HeightPx - padTop - padBottom - footerH;
-      if (inner.scrollHeight > 0) {
-        minScale = Math.min(minScale, availableInnerH / inner.scrollHeight);
+
+      // 暫時解除固定高度以取得實際內容總高
+      const boxes = page.querySelectorAll('.box-h-lg, .box-h-md, .box-h-sm, .box-h-xl, .box-h-closing-goal');
+      const prevHeights = [];
+      boxes.forEach(b => {
+        prevHeights.push(b.style.height);
+        b.style.height = 'auto';
+      });
+
+      const footerH = footer ? (footer.offsetHeight + 10) : 26;
+      const totalNeededH = inner.scrollHeight + footerH;
+
+      boxes.forEach((b, i) => {
+        b.style.height = prevHeights[i];
+      });
+
+      if (totalNeededH > printableHeightPx) {
+        minScale = Math.min(minScale, printableHeightPx / totalNeededH);
       }
     });
     return minScale;
@@ -4562,22 +4645,32 @@
   function applySinglePageScale(minScaleAllowed) {
     const activeSection = document.querySelector('.doc-section.active');
     if (!activeSection) return;
+    const printableHeightPx = 1042;
+
     activeSection.querySelectorAll('.a4-page').forEach(page => {
       const inner = page.querySelector('.page-inner');
       const footer = page.querySelector('.doc-footer');
       if (!inner) return;
-      const maxA4HeightPx = 1118;
-      const style = window.getComputedStyle(page);
-      const padTop = parseFloat(style.paddingTop) || 38;
-      const padBottom = parseFloat(style.paddingBottom) || 34;
-      const footerH = footer ? (footer.offsetHeight + 8) : 24;
-      const availableInnerH = maxA4HeightPx - padTop - padBottom - footerH;
-      const actualInnerH = inner.scrollHeight;
-      if (actualInnerH > availableInnerH && actualInnerH > 0) {
-        const scale = Math.max(minScaleAllowed || 0.6, availableInnerH / actualInnerH);
-        inner.style.transform = `scale(${scale})`;
-        inner.style.transformOrigin = 'top left';
-        inner.style.width = `${(100 / scale).toFixed(2)}%`;
+
+      const boxes = page.querySelectorAll('.box-h-lg, .box-h-md, .box-h-sm, .box-h-xl, .box-h-closing-goal');
+      const prevHeights = [];
+      boxes.forEach(b => {
+        prevHeights.push(b.style.height);
+        b.style.height = 'auto';
+      });
+
+      const footerH = footer ? (footer.offsetHeight + 10) : 26;
+      const totalNeededH = inner.scrollHeight + footerH;
+
+      boxes.forEach((b, i) => {
+        b.style.height = prevHeights[i];
+      });
+
+      if (totalNeededH > printableHeightPx) {
+        const scale = Math.max(minScaleAllowed || 0.65, printableHeightPx / totalNeededH);
+        page.style.setProperty('--print-zoom', scale.toFixed(4));
+      } else {
+        page.style.setProperty('--print-zoom', '1');
       }
     });
   }
@@ -4586,8 +4679,34 @@
     resetPrintTransforms();
     if (mode !== 'fit-single') return { needed: 1 };
     const needed = measureSinglePageScale();
-    if (needed >= 0.62) applySinglePageScale(0.6);
+    if (needed >= 0.68) applySinglePageScale(0.65);
     return { needed };
+  }
+
+  function setDynamicPrintTitle() {
+    window._origDocTitle = document.title;
+    const activeSec = document.querySelector('.doc-section.active');
+    if (!activeSec) return;
+    const ay = (document.getElementById('academicYearControl')?.value || '').trim();
+    const role = (document.getElementById('therapistAccountRole')?.value || '').trim();
+    const name = (activeSec.querySelector('.sync-name')?.value || '').trim();
+    const docTypeMap = {
+      'sec-initial': '初評報告',
+      'sec-followup': '跟進報告',
+      'sec-closing': '結案報告',
+      'sec-daily': '治療日報'
+    };
+    const docType = docTypeMap[activeSec.id] || '報告';
+    const parts = [ay ? ay + '學年' : '', role, docType, name].filter(Boolean);
+    if (parts.length > 0) {
+      document.title = parts.join('_');
+    }
+  }
+
+  function restorePrintTitle() {
+    if (window._origDocTitle) {
+      document.title = window._origDocTitle;
+    }
   }
 
   function triggerSmartPrint() {
@@ -4596,31 +4715,34 @@
 
     const info = preparePrintLayout(mode);
 
-    if (mode === 'fit-single' && info.needed < 0.62) {
-      const wantsMulti = confirm(`加入「結果解釋及臨床分析」後內容較長，單頁列印會縮得過小（約 ${Math.round(info.needed * 100)}%）。
-
-是否改用「內容過長自動分頁」列印？
-（按「取消」仍以單頁列印，部分內容可能被裁切）`);
-      if (wantsMulti) {
+    // 若內容超過單頁合理比例（< 68%），自動切換為 OneDrive 風格自然多頁流暢排版，避免過度縮小或裁切
+    if (mode === 'fit-single' && info.needed < 0.68) {
+      const keepSingle = confirm(`目前報告內容較豐富（若硬塞單頁需縮放至 ${Math.round(info.needed * 100)}%）。\n\n・按「確定」：自動切換為「自然多頁分頁」列印（推薦，字體清晰不截斷）\n・按「取消」：仍強制縮放至單頁 A4 列印`);
+      if (keepSingle) {
         mode = 'multi-page';
         document.getElementById('printModeSelect').value = mode;
         changePrintMode(mode);
-        preparePrintLayout(mode);
+        resetPrintTransforms();
       } else {
-        applySinglePageScale(0.6);
+        applySinglePageScale(0.55);
       }
     }
 
+    setDynamicPrintTitle();
     setTimeout(() => {
       window.print();
     }, 60);
   }
 
+  window.addEventListener('beforeprint', () => {
+    const mode = document.getElementById('printModeSelect')?.value || 'fit-single';
+    preparePrintLayout(mode);
+    setDynamicPrintTitle();
+  });
+
   window.addEventListener('afterprint', () => {
-    document.querySelectorAll('.page-inner').forEach(inner => {
-      inner.style.transform = 'none';
-      inner.style.width = '100%';
-    });
+    resetPrintTransforms();
+    restorePrintTitle();
     fitAllPagesToScreen();
   });
 
