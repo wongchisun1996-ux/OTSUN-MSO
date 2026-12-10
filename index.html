@@ -4192,27 +4192,50 @@
     if (!cfg.url) throw new Error('尚未設定 Apps Script Web App 網址，請先按「⚙️ 後端」設定。');
     if (!cfg.token) throw new Error('尚未設定後端 Token，請先按「⚙️ 後端」設定。');
 
-    const body = JSON.stringify(Object.assign({ action: action, token: cfg.token, version: APP_VERSION }, payload || {}));
+    const reqObj = Object.assign({ action: action, token: cfg.token, version: APP_VERSION }, payload || {});
+    const body = JSON.stringify(reqObj);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs || 25000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 30000);
     try {
-      const res = await fetch(cfg.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: body,
-        signal: controller.signal,
-        redirect: 'follow'
-      });
+      let res;
+      if (action === 'ping' || action === 'list' || action === 'get') {
+        const u = new URL(cfg.url);
+        u.searchParams.set('action', action);
+        u.searchParams.set('token', cfg.token);
+        if (reqObj.caseId) u.searchParams.set('caseId', reqObj.caseId);
+        u.searchParams.set('_ts', String(Date.now()));
+        res = await fetch(u.toString(), {
+          method: 'GET',
+          signal: controller.signal,
+          redirect: 'follow',
+          credentials: 'omit'
+        });
+      } else {
+        res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body,
+          signal: controller.signal,
+          redirect: 'follow',
+          credentials: 'omit'
+        });
+      }
       if (!res.ok) throw new Error('後端 HTTP 錯誤：' + res.status);
       const text = await res.text();
       let json;
       try { json = JSON.parse(text); } catch (e) {
-        throw new Error('後端回應不是 JSON（請確認部署權限為「任何人」）：' + text.slice(0, 160));
+        if (/accounts\.google\.com|ServiceLogin|Sign in/i.test(text)) {
+          throw new Error('Google Apps Script 要求登入驗證（請確認部署時「誰可以存取」設為「任何人」，並按「管理部署 → 編輯 → 新版本」重新部署）。');
+        }
+        throw new Error('後端回應不是 JSON（請確認部署權限為「任何人」並建立新版本）：' + text.replace(/<[^>]+>/g, ' ').trim().slice(0, 140));
       }
       if (!json.ok) throw new Error(json.error || '後端回傳失敗');
       return json;
     } catch (e) {
       if (e.name === 'AbortError') throw new Error('後端連線逾時，請檢查網絡或 Web App 網址。');
+      if (e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(e.message || '')) {
+        throw new Error('瀏覽器無法連線至 Google Apps Script（CORS / 權限阻擋）。\n請依序確認：\n1. Apps Script 編輯器上方「函式選單」先手動執行一次 setupSheets() 並完成 Google 授權；\n2. 點擊「部署 → 管理部署 → 編輯」→ 版本選擇「新版本」→ 執行身分「我」、誰可以存取「任何人」；\n3. 勿使用無痕視窗阻擋第三方 Cookie，或先在新分頁開啟 /exec 網址確認顯示 {"ok":true}。');
+      }
       throw e;
     } finally {
       clearTimeout(timer);
