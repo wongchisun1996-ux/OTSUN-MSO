@@ -1251,6 +1251,104 @@
     .cloud-badge { display: none !important; }
     .tool-analysis .ta-text:empty { display: none !important; }
   }
+
+  /* ================= 子分頁按鈕與 SOAP 庫快速填寫列 ================= */
+  .report-subtab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    max-width: 210mm;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .report-subtab-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .subtab-btn {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: var(--doc-font);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .subtab-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .subtab-btn.active {
+    background: #b91c1c;
+    color: #ffffff;
+    border-color: #991b1b;
+  }
+  .soap-quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .soap-picker-trigger {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e3a8a !important;
+    border-radius: 4px;
+    padding: 2px 18px 2px 8px;
+    font-size: 8.5pt;
+    font-weight: 700;
+  }
+  .soap-picker-trigger:hover {
+    background: #dbeafe !important;
+  }
+  .soap-db-btn {
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 8.5pt;
+    font-weight: 700;
+    font-family: var(--doc-font);
+    cursor: pointer;
+  }
+  .soap-db-btn:hover {
+    background: #fde68a;
+  }
+  .soap-selected-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    font-size: 8pt;
+    color: #475569;
+  }
+  .soap-chip {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    border-radius: 999px;
+    padding: 0 7px;
+    font-size: 7.8pt;
+    font-weight: 600;
+  }
+  @media print {
+    .report-subtab-bar, .soap-quick-bar { display: none !important; }
+  }
+
 </style>
 </head>
 <body class="print-fit-single">
@@ -5348,8 +5446,571 @@
     }
   }
 
+
+  // ================= SOAP.html 後端資料庫與多選填寫引擎 =================
+  let SOAP_DB = {
+
+"評估工具": {
+
+"標準化發展與動作評估": [
+
+"【BOT-2】布魯寧斯-歐西瑞斯基動作精練度測驗第二版，評估精細動作控制、手部協調、身體協調及力量敏捷度。",
+
+"【PDMS-2】皮巴迪動作發展量表第二版，評估0-5歲幼童粗大動作（反射、姿勢、移動、物體操作）與精細動作（抓握、視覺動作整合）。"
+
+]
+
+},
+
+"家居訓練與建議": {
+
+"家居訓練": {
+
+"精細動作：黏土與手部訓練": [
+
+"【做披薩遊戲】讓孩子用手掌底根部用力將黏土壓平當餅皮，再用指尖捏極小的黏土碎屑當作起司撒在上面。",
+
+"【包水餃/湯圓】練習把小塊黏土放在掌心搓圓，再用雙手食指與拇指捏合邊緣，訓練指尖精細對掌。"
+
+],
+
+"後設認知：自我監察與規劃": [
+
+"【少給答案多提問】孩子遇到困難(如積木倒了)時，忍住直接幫忙的衝動，改問：「你覺得剛剛哪裡沒放穩？可以怎麼試試看？」",
+
+"【困難度紅綠燈】每天寫功課前，請孩子把作業分成綠燈(我自己會)、黃燈(有點難但可以試)、紅燈(需要大人教)，練習評估任務難度。"
+
+]
+
+},
+
+"老師建議": {
+
+"精細動作：課堂黏土與操作策略": [
+
+"【字母與筆畫建構】在學習新字母或注音時，請學童用黏土搓成長條，沿著字卡上的字形輪廓排出來，加深肌肉記憶。",
+
+"【垂直面書寫準備】請學童將黏土壓在牆壁或黑板上進行捏塑，這能強迫手腕向上伸展(Extension)，是建立正確握筆角度的關鍵姿勢。"
+
+],
+
+"後設認知：課堂認知鷹架與管理": [
+
+"【教學大聲思考(Think-Aloud)】老師在黑板示範解數學應用題或閱讀理解時，邊寫邊說出大腦的思考過程：「看到『總共』這個詞，代表我要用加法...」。",
+
+"【自我監控檢核表(Checklist)】在作文紙或數學學習單下方印製簡易檢核框(如：[ ]寫名字 [ ]檢查標點符號 [ ]字體工整)，交卷前必須逐一打勾。"
+
+]
+
+}
+
+},
+
+"精細動作": { "掌內操作與指尖指力": ["【前三指捏取】能使用前三指(拇、食、中指)獨立捏取一小塊黏土或小珠子，不使用無名指與小指代償，連續10次達標。"] },
+
+"粗大動作": { "核心肌力與姿勢穩定": ["【俯臥伸展(Prone Extension)】能在俯臥姿勢下雙手雙腳離地維持「超人姿勢」達20秒，展現足夠的背部伸展肌耐力（連續3節）。"] },
+
+"認知": { "注意力與基本概念": ["【多屬性分類】能根據顏色、形狀及大小三個維度將20張混合圖卡進行有系統分類，準確率達90%（連續3節）。"] },
+
+"執行功能": { "一、反應抑制（Response Inhibition）": ["【反應抑制】在「神射手」拍豆袋遊戲中，能抑制對非指定顏色的反應，只拍打指定顏色豆袋，在 10 次拋接中準確率達 80% 以上（連續 3 節）。"] },
+
+"社交": { "社交互動與輪流等待": ["【眼神接觸與打招呼】進入治療室及離開時，能主動面向治療師保持2秒眼神接觸並說出適當問候語，5次中成功4次（連續3節）。"] },
+
+"感覺統合": { "前庭覺與本體覺調節": ["【前庭刺激適應】在治療師控制速度的鞦韆或滑板活動中，能維持頭部與軀幹姿勢穩定達5分鐘，無頭暈噁心或過度尋求衝動（連續3節）。"] },
+
+"視知覺": { "基礎視覺區辨與恆常": ["【視覺區辨(Visual Discrimination)】在「找不同」工作紙中，能於2分鐘內準確圈出兩張相似圖片中的8處細微差異，準確率達85%（連續3節）。"] },
+
+"視覺運動整合": { "圖形仿畫與運筆控制": ["【基礎幾何圖形仿畫】能不使用尺規，獨立仿畫交叉線、正方形、三角形及斜線，線條閉合且角度誤差小於15度，準確率達85%（連續3節）。"] },
+
+"視覺信息處理": { "視覺搜尋與掃描策略": ["【系統化視覺掃描】在密集符號搜尋任務（如劃消測驗）中，能運用「由左至右、由上至下」的系統掃描策略，遺漏率低於10%（連續3節）。"] }
+
+};
+
+  // 若 sessionStorage 已有 goalsDB，則同步合併
+  try {
+    const rawSess = sessionStorage.getItem("ot_system_auth_session_v1");
+    if (rawSess) {
+      const sessObj = JSON.parse(rawSess);
+      if (sessObj && sessObj.goalsDB && Object.keys(sessObj.goalsDB).length > 0) {
+        SOAP_DB = sessObj.goalsDB;
+      }
+    }
+  } catch (e) {}
+
+  const PROBLEM_MULTI_OPTIONS = [
+    { group: "精細動作與手部操作", items: [
+      "精細動作協調與掌內操作能力較弱，影響扣鈕扣、拉拉鍊、摺紙及小物件操作",
+      "前三指捏取指力與指尖分離動作不足，握筆姿勢不穩且運筆控制欠佳",
+      "雙側手部動作分工與協調困難，剪貼、穿珠及扭開瓶蓋需較多提示",
+      "書寫耐力不足與字體大小/間距控制不均，影響課堂抄寫與作業完成速度"
+    ]},
+    { group: "粗大動作與姿勢控制", items: [
+      "核心肌群穩定度與姿勢耐力不足，久坐時易出現趴桌、晃動或疲勞",
+      "動態平衡與身體協調能力較弱，跑跳、單腳站立及跨越障礙物時較易失衡",
+      "球類協調與眼手/眼腳配合欠佳，拋接球、踢球及拍打動作準確度偏低"
+    ]},
+    { group: "感覺統合與情緒行為調節", items: [
+      "觸覺敏感/防禦或尋求，對特定質地、弄髒雙手或身體接觸反應較大",
+      "前庭覺與本體覺調節欠佳，施力控制不準（如寫字/關門/拍打過重）或尋求過度晃動",
+      "專注力維持時間較短、易受環境干擾，衝動控制與等待輪流能力有待提升",
+      "面對轉換活動、挫折或陌生情境時情緒波動較大，自我監察與問題解決策略較弱"
+    ]},
+    { group: "視知覺與視動整合", items: [
+      "視覺區辨、視覺搜尋或圖形背景辨識較弱，找不同、拼圖及閱讀跳行較常見",
+      "視動整合能力不足，仿畫幾何圖形、空間排列與抄寫黑板/課本內容較吃力"
+    ]},
+    { group: "社交互動與日常生活自理", items: [
+      "眼神接觸、主動打招呼及同儕互動輪流技巧仍需引導與情境練習",
+      "進食、穿脫衣鞋及整理個人物品等日常自理步驟安排與獨立性有待加強"
+    ]}
+  ];
+
+  const INTERVENTION_MULTI_OPTIONS = [
+    { group: "精細動作與書寫準備訓練", items: [
+      "【黏土與指尖操作】運用揉、搓、捏、壓及前三指對掌遊戲強化指力與掌內操作",
+      "【雙側手部協調】安排穿珠、串繩、撕貼、剪刀剪線及固定紙張與操作物訓練",
+      "【握筆與運筆練習】透過垂直面作業、迷宮、圖形仿畫及控筆活動改善握筆與運筆控制"
+    ]},
+    { group: "粗大動作與核心穩定訓練", items: [
+      "【核心與姿勢穩定】進行俯臥伸展、四點跪姿平衡、推拉與阻力活動提升軀幹穩定度",
+      "【平衡與球類協調】設計平衡木/軟墊走步、單腳平衡、拋接球與踢球遊戲增進協調"
+    ]},
+    { group: "感覺統合與執行功能訓練", items: [
+      "【前庭本體覺調節】結合鞦韆、滑板、重量搬運與深壓活動協助感覺調節與施力控制",
+      "【注意力與執行功能】透過分組分類、顏色/規則抑制遊戲、視覺搜尋及自我檢核策略訓練"
+    ]},
+    { group: "視覺感知與視動整合訓練", items: [
+      "【視知覺與視動整合】安排找不同、拼圖、空間建構與圖形仿畫訓練提升視覺處理效率"
+    ]},
+    { group: "社交與生活自理訓練", items: [
+      "【社交與自理介入】融入輪流等待、眼神接觸互動遊戲及穿衣、整理書包等生活自理演練"
+    ]}
+  ];
+
+  let currentSubTabByReport = {
+    initial: "overview",
+    followup: "overview",
+    closing: "overview"
+  };
+
+  let activeSoapModalCtx = null;
+
+  function ensureSoapBrowserModal() {
+    if (document.getElementById("soapBrowserModalMask")) return;
+    const mask = document.createElement("div");
+    mask.id = "soapBrowserModalMask";
+    mask.className = "modal-mask no-print";
+    mask.innerHTML = `
+      <div class="modal-panel" style="width:min(860px,96vw);height:min(82vh,760px);">
+        <div class="modal-head">
+          <div>
+            <span class="modal-title" id="soapBrowserTitle">📚 SOAP 臨床病歷與目標庫</span>
+            <span class="modal-sub" id="soapBrowserSub">勾選目標或建議後可直接插入報告欄位</span>
+          </div>
+          <button type="button" class="tm-btn ghost" onclick="closeSoapBrowserModal()">✕ 關閉</button>
+        </div>
+        <div style="padding:10px 14px;background:#f0f9ff;border-bottom:1px solid #cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="soapModalL1" onchange="onSoapModalL1Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+          <select id="soapModalL2" onchange="onSoapModalL2Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+          <select id="soapModalL3" onchange="renderSoapModalItems()" style="grid-column:span 2;padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+        </div>
+        <div id="soapModalList" style="flex:1;overflow-y:auto;padding:12px 14px;background:#ffffff;"></div>
+        <div class="modal-foot">
+          <span id="soapModalCountHint">已選 0 項</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="tm-btn" onclick="clearSoapModalChecks()">清除勾選</button>
+            <button type="button" class="tm-btn primary" onclick="insertCheckedSoapItems()">✅ 插入至報告欄位</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(mask);
+  }
+
+  function openSoapBrowserModal(btnEl, targetType, preferredL1) {
+    ensureSoapBrowserModal();
+    const td = btnEl.closest("td");
+    const area = td ? td.querySelector(".editable-area") : null;
+    if (!area) return;
+
+    activeSoapModalCtx = { area: area, targetType: targetType, selectedSet: new Set() };
+    const titleEl = document.getElementById("soapBrowserTitle");
+    if (targetType === "goal") {
+      titleEl.textContent = "🎯 挑選新學年目標 / 治療目標（SOAP 目標庫）";
+    } else if (targetType === "advice") {
+      titleEl.textContent = "💡 挑選建議 / 總結（SOAP 家居訓練與老師建議庫）";
+    } else {
+      titleEl.textContent = "📚 挑選 SOAP 目標庫內容";
+    }
+
+    const l1Sel = document.getElementById("soapModalL1");
+    l1Sel.innerHTML = "";
+    Object.keys(SOAP_DB).forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      if (preferredL1 && SOAP_DB[preferredL1] && cat === preferredL1) opt.selected = true;
+      l1Sel.appendChild(opt);
+    });
+
+    onSoapModalL1Change();
+    document.getElementById("soapBrowserModalMask").classList.add("open");
+    document.body.classList.add("modal-open");
+  }
+
+  function closeSoapBrowserModal() {
+    const mask = document.getElementById("soapBrowserModalMask");
+    if (mask) mask.classList.remove("open");
+    if (!document.querySelector(".modal-mask.open")) {
+      document.body.classList.remove("modal-open");
+    }
+    activeSoapModalCtx = null;
+  }
+
+  function onSoapModalL1Change() {
+    const l1 = document.getElementById("soapModalL1").value;
+    const l2Sel = document.getElementById("soapModalL2");
+    const l1Data = SOAP_DB[l1] || {};
+    const firstVal = Object.values(l1Data)[0];
+    if (firstVal && !Array.isArray(firstVal) && typeof firstVal === "object") {
+      l2Sel.disabled = false;
+      l2Sel.innerHTML = "";
+      Object.keys(l1Data).forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = k;
+        l2Sel.appendChild(opt);
+      });
+      onSoapModalL2Change();
+    } else {
+      l2Sel.disabled = true;
+      l2Sel.innerHTML = `<option value="">（此分類無第二層對象）</option>`;
+      populateSoapModalL3(l1Data, l1);
+    }
+  }
+
+  function onSoapModalL2Change() {
+    const l1 = document.getElementById("soapModalL1").value;
+    const l2 = document.getElementById("soapModalL2").value;
+    populateSoapModalL3((SOAP_DB[l1] && SOAP_DB[l1][l2]) || {}, `${l1} - ${l2}`);
+  }
+
+  function populateSoapModalL3(dataObj, prefix) {
+    const l3Sel = document.getElementById("soapModalL3");
+    l3Sel.innerHTML = "";
+    const keys = Object.keys(dataObj);
+    const optAll = document.createElement("option");
+    optAll.value = "";
+    optAll.textContent = `全部細項 (${prefix} - 共${keys.length}類)`;
+    l3Sel.appendChild(optAll);
+    keys.forEach(k => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = k;
+      l3Sel.appendChild(opt);
+    });
+    renderSoapModalItems();
+  }
+
+  function renderSoapModalItems() {
+    if (!activeSoapModalCtx) return;
+    const l1 = document.getElementById("soapModalL1").value;
+    const l2 = document.getElementById("soapModalL2").value;
+    const l3 = document.getElementById("soapModalL3").value;
+    const listBox = document.getElementById("soapModalList");
+    listBox.innerHTML = "";
+
+    const l1Data = SOAP_DB[l1] || {};
+    const firstVal = Object.values(l1Data)[0];
+    const isThreeLayer = firstVal && !Array.isArray(firstVal) && typeof firstVal === "object";
+    const targetData = isThreeLayer ? (l1Data[l2] || {}) : l1Data;
+    const comps = l3 ? [l3] : Object.keys(targetData);
+
+    let count = 0;
+    comps.forEach(comp => {
+      const arr = targetData[comp] || [];
+      if (!arr.length) return;
+      const h = document.createElement("div");
+      h.style.cssText = "font-weight:700;font-size:13px;color:#0369a1;margin:10px 0 6px;padding-bottom:3px;border-bottom:1px solid #e2e8f0;";
+      h.textContent = `📌 ${comp} (${arr.length}項)`;
+      listBox.appendChild(h);
+
+      arr.forEach(txt => {
+        count++;
+        const lbl = document.createElement("label");
+        lbl.style.cssText = "display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:13px;line-height:1.45;";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = activeSoapModalCtx.selectedSet.has(txt);
+        cb.style.cssText = "margin-top:3px;width:15px;height:15px;accent-color:#b91c1c;";
+        cb.onchange = () => {
+          if (cb.checked) activeSoapModalCtx.selectedSet.add(txt);
+          else activeSoapModalCtx.selectedSet.delete(txt);
+          updateSoapModalCount();
+        };
+        const span = document.createElement("span");
+        span.textContent = txt;
+        lbl.appendChild(cb);
+        lbl.appendChild(span);
+        listBox.appendChild(lbl);
+      });
+    });
+
+    if (count === 0) {
+      listBox.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:24px;">此分類目前無可用項目。</div>`;
+    }
+    updateSoapModalCount();
+  }
+
+  function updateSoapModalCount() {
+    const hint = document.getElementById("soapModalCountHint");
+    if (hint && activeSoapModalCtx) {
+      hint.textContent = `已選 ${activeSoapModalCtx.selectedSet.size} 項`;
+    }
+  }
+
+  function clearSoapModalChecks() {
+    if (!activeSoapModalCtx) return;
+    activeSoapModalCtx.selectedSet.clear();
+    renderSoapModalItems();
+  }
+
+  function insertCheckedSoapItems() {
+    if (!activeSoapModalCtx) return;
+    const items = Array.from(activeSoapModalCtx.selectedSet);
+    if (!items.length) {
+      alert("請先勾選至少一項目標或建議內容。");
+      return;
+    }
+    const area = activeSoapModalCtx.area;
+    const current = (area.innerText || "").trim();
+    const formatted = items.map((item, idx) => `${idx + 1}. ${item}`).join("\n");
+    area.textContent = current ? `${current}\n${formatted}` : formatted;
+    closeSoapBrowserModal();
+    scheduleAutosave();
+  }
+
+  function onMultiOptionCheckboxChange(cbEl) {
+    const dropdown = cbEl.closest(".multi-select-dropdown");
+    const td = cbEl.closest("td");
+    const area = td ? td.querySelector(".editable-area") : null;
+    const chipsBox = td ? td.querySelector(".soap-selected-chips") : null;
+    if (!dropdown || !area) return;
+
+    const checkedVals = Array.from(dropdown.querySelectorAll("input[type='checkbox']:checked")).map(c => c.value);
+    dropdown.dataset.values = JSON.stringify(checkedVals);
+
+    if (chipsBox) {
+      chipsBox.innerHTML = checkedVals.length
+        ? checkedVals.map(v => `<span class="soap-chip">✓ ${escapeHtml(v.slice(0, 14))}${v.length > 14 ? "…" : ""}</span>`).join("")
+        : "";
+    }
+
+    const formatted = checkedVals.map((item, idx) => `${idx + 1}. ${item}`).join("\n");
+    area.textContent = formatted;
+    scheduleAutosave();
+  }
+
+  function injectSoapEnhancementsIntoReports() {
+    const configs = [
+      {
+        secId: "sec-initial",
+        mappings: [
+          { header: "主要問題", kind: "problem", defaultL1: "精細動作" },
+          { header: "學年目標", kind: "goal", defaultL1: "精細動作" },
+          { header: "治療/訓練項目", kind: "intervention", defaultL1: "精細動作" },
+          { header: "建議/總結", kind: "advice", defaultL1: "家居訓練與建議" }
+        ]
+      },
+      {
+        secId: "sec-followup",
+        mappings: [
+          { header: "現在的主要問題", kind: "problem", defaultL1: "精細動作" },
+          { header: "新學年目標", kind: "goal", defaultL1: "精細動作" },
+          { header: "治療/訓練項目", kind: "intervention", defaultL1: "精細動作" },
+          { header: "建議/總結", kind: "advice", defaultL1: "家居訓練與建議" }
+        ]
+      },
+      {
+        secId: "sec-closing",
+        mappings: [
+          { header: "現在的主要問題", kind: "problem", defaultL1: "精細動作" },
+          { header: "建議/結案原因", kind: "advice", defaultL1: "家居訓練與建議" }
+        ]
+      }
+    ];
+
+    configs.forEach(cfg => {
+      const sec = document.getElementById(cfg.secId);
+      if (!sec) return;
+      sec.querySelectorAll("table.report-table").forEach(tbl => {
+        const hCell = tbl.querySelector("tr.sec-header td");
+        if (!hCell) return;
+        const hText = hCell.textContent.trim();
+        const found = cfg.mappings.find(m => m.header === hText);
+        if (!found) return;
+
+        const area = tbl.querySelector("tr.content-row td .editable-area");
+        const contentTd = area ? area.closest("td") : null;
+        if (!contentTd || contentTd.querySelector(".soap-quick-bar")) return;
+
+        const bar = document.createElement("div");
+        bar.className = "soap-quick-bar no-print";
+        bar.dataset.soapKind = found.kind;
+
+        if (found.kind === "problem" || found.kind === "intervention") {
+          const optGroups = found.kind === "problem" ? PROBLEM_MULTI_OPTIONS : INTERVENTION_MULTI_OPTIONS;
+          const pickerLabel = found.kind === "problem" ? "☑️ 選擇現在的主要問題（可多選）" : "☑️ 選擇治療/訓練項目（可多選）";
+          const menuHtml = optGroups.map(g => `
+            <div style="padding:3px 10px;font-size:8pt;font-weight:700;color:#475569;background:#f8fafc;">${escapeHtml(g.group)}</div>
+            ${g.items.map(it => `<label><input type="checkbox" value="${escapeAttr(it)}" onchange="onMultiOptionCheckboxChange(this)"> ${escapeHtml(it)}</label>`).join("")}
+          `).join("");
+
+          bar.innerHTML = `
+            <div class="multi-select-dropdown soap-multi-picker" style="width:auto;">
+              <button type="button" class="picker-pill-btn multi-select-trigger soap-picker-trigger" onclick="toggleMultiSelect(this)">${pickerLabel}</button>
+              <div class="multi-select-menu" style="min-width:86mm;max-height:74mm;">${menuHtml}</div>
+            </div>
+            <button type="button" class="soap-db-btn" onclick="openSoapBrowserModal(this, '${found.kind}', '${found.defaultL1}')">📖 SOAP 目標庫</button>
+            <span class="soap-selected-chips"></span>
+          `;
+        } else {
+          const btnText = found.kind === "goal" ? "🎯 帶入 SOAP 新學年目標庫" : "💡 帶入 SOAP 建議/總結庫";
+          bar.innerHTML = `
+            <button type="button" class="soap-db-btn" onclick="openSoapBrowserModal(this, '${found.kind}', '${found.defaultL1}')">${btnText}</button>
+            <span style="font-size:8pt;color:#64748b;">使用 SOAP.html 目標與建議庫填寫</span>
+          `;
+        }
+
+        contentTd.insertBefore(bar, area);
+      });
+    });
+  }
+
+  function injectReportSubTabs() {
+    const subTabDefs = [
+      {
+        secId: "sec-initial",
+        reportKey: "initial",
+        tabs: [
+          { id: "overview", label: "📄 完整初評報告" },
+          { id: "soap_problem", label: "🧩 主要問題 (SOAP多選)" },
+          { id: "soap_goal", label: "🎯 學年目標 (SOAP庫)" },
+          { id: "soap_intervention", label: "🛠️ 治療/訓練項目 (SOAP多選)" },
+          { id: "soap_advice", label: "💡 建議/總結 (SOAP庫)" }
+        ]
+      },
+      {
+        secId: "sec-followup",
+        reportKey: "followup",
+        tabs: [
+          { id: "overview", label: "📄 完整跟進報告" },
+          { id: "soap_problem", label: "🧩 現在主要問題 (SOAP多選)" },
+          { id: "soap_goal", label: "🎯 新學年目標 (SOAP庫)" },
+          { id: "soap_intervention", label: "🛠️ 治療/訓練項目 (SOAP多選)" },
+          { id: "soap_advice", label: "💡 建議/總結 (SOAP庫)" }
+        ]
+      },
+      {
+        secId: "sec-closing",
+        reportKey: "closing",
+        tabs: [
+          { id: "overview", label: "📄 完整結案報告" },
+          { id: "soap_problem", label: "🧩 現在主要問題 (SOAP多選)" },
+          { id: "soap_advice", label: "💡 建議/結案原因 (SOAP庫)" }
+        ]
+      }
+    ];
+
+    subTabDefs.forEach(def => {
+      const sec = document.getElementById(def.secId);
+      const wrapper = sec ? sec.querySelector(".a4-responsive-wrapper") : null;
+      if (!sec || !wrapper || sec.querySelector(".report-subtab-bar")) return;
+
+      const bar = document.createElement("div");
+      bar.className = "report-subtab-bar no-print";
+      bar.dataset.reportKey = def.reportKey;
+
+      const btnGroup = document.createElement("div");
+      btnGroup.className = "report-subtab-group";
+
+      def.tabs.forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "subtab-btn" + (idx === 0 ? " active" : "");
+        btn.dataset.subtab = t.id;
+        btn.textContent = t.label;
+        btn.onclick = () => switchReportSubTab(def.reportKey, t.id, btn);
+        btnGroup.appendChild(btn);
+      });
+
+      const quickHint = document.createElement("div");
+      quickHint.style.cssText = "font-size:12px;color:#475569;";
+      quickHint.textContent = "子分頁可快速聚焦 SOAP 欄位與目標庫";
+
+      bar.appendChild(btnGroup);
+      bar.appendChild(quickHint);
+      sec.insertBefore(bar, wrapper);
+    });
+  }
+
+  function switchReportSubTab(reportKey, subTabId, clickedBtn) {
+    currentSubTabByReport[reportKey] = subTabId;
+    const secMap = { initial: "sec-initial", followup: "sec-followup", closing: "sec-closing" };
+    const sec = document.getElementById(secMap[reportKey]);
+    if (!sec) return;
+
+    const bar = sec.querySelector(".report-subtab-bar");
+    if (bar) {
+      bar.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
+      if (clickedBtn) clickedBtn.classList.add("active");
+      else {
+        const match = bar.querySelector(`.subtab-btn[data-subtab="${subTabId}"]`);
+        if (match) match.classList.add("active");
+      }
+    }
+
+    const allTables = Array.from(sec.querySelectorAll(".report-stack > table.report-table"));
+    if (subTabId === "overview") {
+      allTables.forEach(tbl => tbl.style.display = "");
+      fitAllPagesToScreen();
+      return;
+    }
+
+    const targetHeaderMap = {
+      soap_problem: ["主要問題", "現在的主要問題"],
+      soap_goal: ["學年目標", "新學年目標"],
+      soap_intervention: ["治療/訓練項目"],
+      soap_advice: ["建議/總結", "建議/結案原因"]
+    };
+    const wantedHeaders = targetHeaderMap[subTabId] || [];
+
+    allTables.forEach((tbl, idx) => {
+      if (idx === 0) {
+        tbl.style.display = "";
+        return;
+      }
+      const hCell = tbl.querySelector("tr.sec-header td");
+      const hText = hCell ? hCell.textContent.trim() : "";
+      tbl.style.display = wantedHeaders.includes(hText) ? "" : "none";
+    });
+
+    const matchedTbl = allTables.find(tbl => {
+      const hCell = tbl.querySelector("tr.sec-header td");
+      return hCell && wantedHeaders.includes(hCell.textContent.trim());
+    });
+    if (matchedTbl) {
+      const triggerBtn = matchedTbl.querySelector(".soap-multi-picker .multi-select-trigger, .soap-db-btn");
+      if (triggerBtn) triggerBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    fitAllPagesToScreen();
+  }
+
   // ================= 初始化系統 =================
   window.addEventListener('DOMContentLoaded', () => {
+    injectSoapEnhancementsIntoReports();
+    injectReportSubTabs();
+
     const autoAY = getAutoAcademicYear();
     document.getElementById('academicYearControl').value = autoAY;
     updateAllAcademicYears(autoAY);
