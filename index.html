@@ -4926,9 +4926,24 @@
         <table class="cloud-table">
           <thead><tr><th>個案</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
           <tbody>
-            ${cases.map(c => `
+            ${cases.map(c => {
+              // 後端 list 可能沒回 caseName（或表中該欄為空），退回其他常見欄位，再退回個案編號中的姓名
+              const nameKeys = ['caseName', 'name', 'caseTitle', 'title', 'clientName', 'patientName', '個案', '個案姓名', '姓名'];
+              let rawName = '';
+              for (let i = 0; i < nameKeys.length; i++) {
+                const v = c[nameKeys[i]];
+                if (v !== undefined && v !== null && String(v).trim() !== '') { rawName = String(v).trim(); break; }
+              }
+              const cnName = decodePercentText(rawName);
+              const idStr = String(c.caseId || '');
+              const fromId = idStr.indexOf('__') !== -1 ? idStr.split('__').slice(1).join('__') : '';
+              const derived = !cnName && fromId ? decodePercentText(fromId) : '';
+              const label = cnName || derived || idStr || '（未命名個案）';
+              const hint = !cnName && derived ? '<div style="font-size:11px;color:#94a3b8;">由個案編號推得</div>'
+                         : (!cnName && !derived ? '<div style="font-size:11px;color:#b91c1c;">後端未回傳個案名稱</div>' : '');
+              return `
               <tr>
-                <td>${escapeHtml(c.caseName || '')}</td>
+                <td><div>${escapeHtml(label)}</div>${hint}</td>
                 <td>${escapeHtml(c.academicYear || '')}</td>
                 <td>${escapeHtml(c.therapistRole || '')}</td>
                 <td>${escapeHtml(c.updatedAt || '')}</td>
@@ -4936,7 +4951,8 @@
                   <button class="mini-action-btn" onclick="loadCloudCase('${escapeAttr(c.caseId)}')">⬇️ 載入</button>
                   <button class="mini-action-btn" style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2;" onclick="deleteCloudCase('${escapeAttr(c.caseId)}')">🗑️</button>
                 </td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>`;
     } catch (e) {
@@ -4958,7 +4974,7 @@
       cloudEverSynced = true;
       updateCloudBadge('synced', '已載入雲端');
       closeCloudCases();
-      alert('已載入雲端個案：' + (r.caseName || caseId));
+      alert('已載入雲端個案：' + (decodePercentText(String(r.caseName || '').trim()) || caseId));
     } catch (e) {
       alert('載入失敗：' + e.message);
     }
