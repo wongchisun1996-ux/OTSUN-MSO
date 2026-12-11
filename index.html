@@ -4730,11 +4730,16 @@
     const timer = setTimeout(() => controller.abort(), timeoutMs || 30000);
     try {
       let res;
-      if (action === 'ping' || action === 'list' || action === 'get') {
+      if (action === 'ping' || action === 'list' || action === 'get' || action === 'get_otsun') {
         const u = new URL(cfg.url);
         u.searchParams.set('action', action);
         u.searchParams.set('token', cfg.token);
         if (reqObj.caseId) u.searchParams.set('caseId', reqObj.caseId);
+        if (reqObj.category) u.searchParams.set('category', reqObj.category);
+        if (reqObj.target) u.searchParams.set('target', reqObj.target);
+        if (reqObj.subItem) u.searchParams.set('subItem', reqObj.subItem);
+        if (reqObj.keyword) u.searchParams.set('keyword', reqObj.keyword);
+        if (reqObj.format) u.searchParams.set('format', reqObj.format);
         u.searchParams.set('_ts', String(Date.now()));
         res = await fetch(u.toString(), {
           method: 'GET',
@@ -5621,8 +5626,18 @@
   }
 
 
-  // ================= SOAP.html 後端資料庫與多選填寫引擎 =================
-  let SOAP_DB = {
+  // ================= OTSun 雲端資料庫與 SOAP 多選填寫引擎 =================
+  const OTSUN_CACHE_KEY = 'mso_otsun_goals_db_v1';
+  const OTSUN_L2_FALLBACK = '（其他／未分類）';
+  const OTSUN_L3_FALLBACK = '一般項目';
+  const OTSUN_RENDER_LIMIT = 500;
+
+  let OTSUN_META = { source: 'builtin', total: 0, updatedAt: '' };
+  let otsunSyncing = false;
+  let activeSoapModalCtx = null;
+
+  // 本機內建目標庫：僅在首次使用或離線時備援，雲端 OTSun 同步成功後會被覆蓋
+  const SOAP_BUILTIN_DB = {
 
 "評估工具": {
 
@@ -5700,16 +5715,432 @@
 
 };
 
-  // 若 sessionStorage 已有 goalsDB，則同步合併
-  try {
-    const rawSess = sessionStorage.getItem("ot_system_auth_session_v1");
-    if (rawSess) {
-      const sessObj = JSON.parse(rawSess);
-      if (sessObj && sessObj.goalsDB && Object.keys(sessObj.goalsDB).length > 0) {
-        SOAP_DB = sessObj.goalsDB;
+  let SOAP_DB = SOAP_BUILTIN_DB;
+
+  // 把任意層級的樹狀資料攤平成 { l1, l2, l3, txt } 清單，
+  // 這樣兩層（大分類→細項）與三層（大分類→子分類→細項）可以用同一套邏輯渲染與搜尋。
+  function flattenSoapDb(tree) {
+    const out = [];
+    Object.keys(tree || {}).forEach(l1 => {
+      const node1 = tree[l1];
+      if (!node1 || typeof node1 !== 'object') return;
+      if (Array.isArray(node1)) {
+        node1.forEach(txt => {
+          if (txt) out.push({ l1: l1, l2: '', l3: OTSUN_L3_FALLBACK, txt: String(txt) });
+        });
+        return;
       }
+      Object.keys(node1).forEach(l2 => {
+        const node2 = node1[l2];
+        if (Array.isArray(node2)) {
+          node2.forEach(txt => {
+            if (txt) out.push({ l1: l1, l2: '', l3: l2, txt: String(txt) });
+          });
+          return;
+        }
+        if (node2 && typeof node2 === 'object') {
+          Object.keys(node2).forEach(l3 => {
+            const arr = node2[l3];
+            if (!Array.isArray(arr)) return;
+            arr.forEach(txt => {
+              if (txt) out.push({ l1: l1, l2: l2, l3: l3, txt: String(txt) });
+            });
+          });
+        }
+      });
+    });
+    return out;
+  }
+
+  function countSoapItems(tree) {
+    return flattenSoapDb(tree).length;
+  }
+
+  // 1,792 筆級別的資料每次輸入都重新攤平會拖慢檢索，這裡依 SOAP_DB 參照做一次性快取
+  let soapFlatCache = null;
+  let soapFlatCacheRef = null;
+  function getFlatSoapItems() {
+    if (!soapFlatCache || soapFlatCacheRef !== SOAP_DB) {
+      soapFlatCache = flattenSoapDb(SOAP_DB);
+      soapFlatCacheRef = SOAP_DB;
     }
-  } catch (e) {}
+    return soapFlatCache;
+  }
+
+  OTSUN_META.total = countSoapItems(SOAP_DB);
+
+  function pickOtsunField(row, keys) {
+    for (let k = 0; k < keys.length; k++) {
+      const v = row[keys[k]];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+    }
+    return '';
+  }
+
+  // OTSun 工作表（1,792 筆）→ 三層樹狀結構；空白的第二層統一歸入「其他／未分類」，避免同一大分類混合層級
+  function convertOtsunRowsToHierarchy(rows) {
+    const tree = {};
+    const seen = new Set();
+    let count = 0;
+    (rows || []).forEach(r => {
+      if (!r) return;
+      let l1 = '', l2 = '', l3 = '', content = '';
+      if (Array.isArray(r)) {
+        l1 = String(r[0] || '').trim();
+        l2 = String(r[1] || '').trim();
+        l3 = String(r[2] || '').trim();
+        content = String(r[3] || '').trim();
+      } else if (typeof r === 'object') {
+        l1 = pickOtsunField(r, ['l1', 'L1', 'category', 'categoryL1', '大分類', '分類']);
+        l2 = pickOtsunField(r, ['l2', 'L2', 'target', 'subCategory', 'categoryL2', '中分類', '子分類']);
+        l3 = pickOtsunField(r, ['l3', 'L3', 'subItem', 'item', 'categoryL3', '細項', '小分類']);
+        content = pickOtsunField(r, ['content', 'text', 'goal', '內容', '目標內容']);
+      }
+      if (!l1 || !content) return;
+      if (!l3) l3 = OTSUN_L3_FALLBACK;
+      if (!l2) l2 = OTSUN_L2_FALLBACK;
+      const key = [l1, l2, l3, content].join('\u0001');
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (!tree[l1]) tree[l1] = {};
+      if (!tree[l1][l2]) tree[l1][l2] = {};
+      if (!tree[l1][l2][l3]) tree[l1][l2][l3] = [];
+      tree[l1][l2][l3].push(content);
+      count++;
+    });
+    return { tree: tree, count: count };
+  }
+
+  function persistOtsunCache(tree, count, updatedAt) {
+    try {
+      localStorage.setItem(OTSUN_CACHE_KEY, JSON.stringify({ tree: tree, total: count, updatedAt: updatedAt }));
+    } catch (e) {}
+  }
+
+  function loadCachedOtsunDb() {
+    try {
+      const raw = localStorage.getItem(OTSUN_CACHE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.tree && Object.keys(parsed.tree).length > 0) {
+        SOAP_DB = parsed.tree;
+        OTSUN_META = {
+          source: 'cache',
+          total: parsed.total || countSoapItems(parsed.tree),
+          updatedAt: parsed.updatedAt || ''
+        };
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function otsunSourceLabel() {
+    if (OTSUN_META.source === 'cloud') return '雲端';
+    if (OTSUN_META.source === 'cache') return '本機快取';
+    return '內建預設';
+  }
+
+  function setOtsunStatus(msg) {
+    const el = document.getElementById('otsunSyncStatus');
+    if (el) el.textContent = msg;
+  }
+
+  async function syncOtsunFromCloud(forceAlert) {
+    if (otsunSyncing) return false;
+    if (!cloudConfigured()) {
+      setOtsunStatus('⚠️ 尚未設定 Apps Script 後端網址，目前使用本機目標庫。');
+      if (forceAlert) alert('尚未設定 Apps Script 後端網址，目前使用本機目標庫。');
+      return false;
+    }
+    otsunSyncing = true;
+    setOtsunStatus(OTSUN_META.total > 0
+      ? '⏳ 背景同步中…目前可用 ' + OTSUN_META.total + ' 筆（' + otsunSourceLabel() + ' ' + (OTSUN_META.updatedAt || '未同步') + '）'
+      : '⏳ 正在從 Google Sheets「OTSun」同步最新目標庫...');
+    try {
+      const res = await cloudCall('get_otsun', { format: 'compact' }, 30000);
+      let rows = (res && Array.isArray(res.rows)) ? res.rows : ((res && Array.isArray(res.data)) ? res.data : []);
+      if (!rows.length && res && typeof res.rows === 'string') {
+        try { const parsedRows = JSON.parse(res.rows); if (Array.isArray(parsedRows)) rows = parsedRows; } catch (e) {}
+      }
+      if (rows.length > 0) {
+        const result = convertOtsunRowsToHierarchy(rows);
+        if (result.count > 0) {
+          const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+          SOAP_DB = result.tree;
+          OTSUN_META = { source: 'cloud', total: result.count, updatedAt: nowStr };
+          persistOtsunCache(result.tree, result.count, nowStr);
+          setOtsunStatus('✅ 已同步雲端 OTSun 資料庫（共 ' + result.count + ' 筆目標/建議）');
+          if (activeSoapModalCtx) {
+            const keepL1 = document.getElementById('soapModalL1') ? document.getElementById('soapModalL1').value : '';
+            populateSoapModalL1(keepL1);
+          }
+          if (forceAlert) alert('✅ 已成功從雲端 OTSun 同步 ' + result.count + ' 筆目標與建議！');
+          return true;
+        }
+        setOtsunStatus('⚠️ 雲端 OTSun 有回應但無有效資料（請確認欄位：大分類/子分類/細項/內容）。');
+      } else {
+        setOtsunStatus('⚠️ 雲端 OTSun 工作表尚無資料，使用本機預設庫。');
+        if (forceAlert) alert('雲端 OTSun 工作表尚無資料，目前使用本機預設庫。');
+      }
+    } catch (err) {
+      setOtsunStatus('⚠️ 雲端同步失敗（' + err.message + '），使用本機快取。');
+      if (forceAlert) alert('雲端 OTSun 同步失敗：' + err.message);
+    } finally {
+      otsunSyncing = false;
+    }
+    return false;
+  }
+
+  // 啟動時先載入本機快取（有快取就先用快取，背景同步成功後再換成雲端最新版）
+  loadCachedOtsunDb();
+
+  function ensureSoapBrowserModal() {
+    if (document.getElementById("soapBrowserModalMask")) return;
+    const mask = document.createElement("div");
+    mask.id = "soapBrowserModalMask";
+    mask.className = "modal-mask no-print";
+    mask.innerHTML = `
+      <div class="modal-panel" style="width:min(900px,96vw);height:min(86vh,800px);">
+        <div class="modal-head">
+          <div>
+            <span class="modal-title" id="soapBrowserTitle">📚 OTSun 臨床病歷與目標庫</span>
+            <span class="modal-sub" id="soapBrowserSub">連接 Google Sheets「OTSun」工作表</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="tm-btn" onclick="syncOtsunFromCloud(true)" title="從 Google Sheets 重新下載最新 OTSun 目標庫">🔄 同步雲端 OTSun</button>
+            <button type="button" class="tm-btn ghost" onclick="closeSoapBrowserModal()">✕ 關閉</button>
+          </div>
+        </div>
+        <div style="padding:6px 14px;background:#ecfdf5;border-bottom:1px solid #a7f3d0;font-size:12px;color:#065f46;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <span id="otsunSyncStatus">就緒</span>
+          <span style="white-space:nowrap;">支援三層分類與關鍵字即時檢索</span>
+        </div>
+        <div style="padding:10px 14px;background:#f0f9ff;border-bottom:1px solid #cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="soapModalL1" onchange="onSoapModalL1Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+          <select id="soapModalL2" onchange="onSoapModalL2Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+          <select id="soapModalL3" onchange="renderSoapModalItems()" style="grid-column:span 2;padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+          <input type="search" id="soapModalKeyword" oninput="renderSoapModalItems()" placeholder="🔍 輸入關鍵字搜尋（如：握筆、黏土、抑制、眼球...）" style="grid-column:span 2;padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;">
+        </div>
+        <div id="soapModalList" style="flex:1;overflow-y:auto;padding:12px 14px;background:#ffffff;"></div>
+        <div class="modal-foot">
+          <span id="soapModalCountHint">已選 0 項</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="tm-btn" onclick="clearSoapModalChecks()">清除勾選</button>
+            <button type="button" class="tm-btn primary" onclick="insertCheckedSoapItems()">✅ 插入至報告欄位</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(mask);
+  }
+
+  function populateSoapModalL1(preferredL1) {
+    const l1Sel = document.getElementById("soapModalL1");
+    if (!l1Sel) return;
+    const prev = preferredL1 || l1Sel.value;
+    l1Sel.innerHTML = "";
+    Object.keys(SOAP_DB).forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      l1Sel.appendChild(opt);
+    });
+    if (prev && SOAP_DB[prev]) l1Sel.value = prev;
+    onSoapModalL1Change();
+  }
+
+  function openSoapBrowserModal(btnEl, targetType, preferredL1) {
+    ensureSoapBrowserModal();
+    const td = btnEl.closest("td");
+    const area = td ? td.querySelector(".editable-area") : null;
+    if (!area) return;
+
+    activeSoapModalCtx = { area: area, targetType: targetType, selectedSet: new Set() };
+
+    const titleEl = document.getElementById("soapBrowserTitle");
+    if (targetType === "goal") titleEl.textContent = "🎯 挑選新學年目標 / 治療目標（OTSun 目標庫）";
+    else if (targetType === "advice") titleEl.textContent = "💡 挑選建議 / 總結（OTSun 家居訓練與老師建議庫）";
+    else titleEl.textContent = "📚 挑選 OTSun 目標庫內容";
+
+    const kwInp = document.getElementById("soapModalKeyword");
+    if (kwInp) kwInp.value = "";
+
+    if (OTSUN_META.total > 0) {
+      setOtsunStatus('📦 目前載入 OTSun 資料庫（共 ' + OTSUN_META.total + ' 筆｜' + otsunSourceLabel() + ' ' + (OTSUN_META.updatedAt || '未同步') + '）');
+    }
+
+    populateSoapModalL1(preferredL1);
+    document.getElementById("soapBrowserModalMask").classList.add("open");
+    document.body.classList.add("modal-open");
+
+    // 開啟時背景自動從 Google Sheets 同步最新 OTSun 資料（不阻塞操作）
+    syncOtsunFromCloud(false);
+  }
+
+  function closeSoapBrowserModal() {
+    const mask = document.getElementById("soapBrowserModalMask");
+    if (mask) mask.classList.remove("open");
+    if (!document.querySelector(".modal-mask.open")) {
+      document.body.classList.remove("modal-open");
+    }
+    activeSoapModalCtx = null;
+  }
+
+  function onSoapModalL1Change() {
+    const l1Sel = document.getElementById("soapModalL1");
+    const l2Sel = document.getElementById("soapModalL2");
+    if (!l1Sel || !l2Sel) return;
+    const l1 = l1Sel.value;
+    const l2Keys = Array.from(new Set(getFlatSoapItems().filter(it => it.l1 === l1).map(it => it.l2).filter(Boolean)));
+
+    if (l2Keys.length > 0) {
+      const prevL2 = l2Sel.value;
+      l2Sel.disabled = false;
+      l2Sel.innerHTML = "";
+      l2Keys.forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = k;
+        l2Sel.appendChild(opt);
+      });
+      if (l2Keys.indexOf(prevL2) !== -1) l2Sel.value = prevL2;
+      onSoapModalL2Change();
+    } else {
+      l2Sel.disabled = true;
+      l2Sel.innerHTML = '<option value="">（此分類無第二層對象）</option>';
+      populateSoapModalL3();
+    }
+  }
+
+  function onSoapModalL2Change() {
+    populateSoapModalL3();
+  }
+
+  function populateSoapModalL3() {
+    const l1Sel = document.getElementById("soapModalL1");
+    const l2Sel = document.getElementById("soapModalL2");
+    const l3Sel = document.getElementById("soapModalL3");
+    if (!l1Sel || !l3Sel) return;
+    const l1 = l1Sel.value;
+    const l2 = l2Sel ? l2Sel.value : "";
+    const prevL3 = l3Sel.value;
+
+    const items = getFlatSoapItems().filter(it => it.l1 === l1 && (!l2 || it.l2 === l2));
+    const l3Keys = Array.from(new Set(items.map(it => it.l3)));
+
+    l3Sel.innerHTML = "";
+    const optAll = document.createElement("option");
+    optAll.value = "";
+    optAll.textContent = '全部細項（共 ' + l3Keys.length + ' 類 / ' + items.length + ' 項）';
+    l3Sel.appendChild(optAll);
+    l3Keys.forEach(k => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = k;
+      l3Sel.appendChild(opt);
+    });
+    if (l3Keys.indexOf(prevL3) !== -1) l3Sel.value = prevL3;
+    renderSoapModalItems();
+  }
+
+  function renderSoapModalItems() {
+    if (!activeSoapModalCtx) return;
+    const listBox = document.getElementById("soapModalList");
+    if (!listBox) return;
+
+    const l1Sel = document.getElementById("soapModalL1");
+    const l2Sel = document.getElementById("soapModalL2");
+    const l3Sel = document.getElementById("soapModalL3");
+    const kwInp = document.getElementById("soapModalKeyword");
+    const l1 = l1Sel ? l1Sel.value : "";
+    const l2 = l2Sel ? l2Sel.value : "";
+    const l3 = l3Sel ? l3Sel.value : "";
+    const kwRaw = (kwInp && kwInp.value ? kwInp.value : "").trim();
+    const kw = kwRaw.toLowerCase();
+
+    let items = getFlatSoapItems();
+    if (kw) {
+      // 有 1,792 筆時逐層點選太慢，關鍵字一律全庫搜尋，結果標示所屬分類路徑
+      items = items.filter(it => (it.txt + ' ' + it.l1 + ' ' + it.l2 + ' ' + it.l3).toLowerCase().indexOf(kw) !== -1);
+    } else {
+      items = items.filter(it => it.l1 === l1 && (!l2 || it.l2 === l2) && (!l3 || it.l3 === l3));
+    }
+
+    listBox.innerHTML = "";
+    if (!items.length) {
+      listBox.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;">查無符合條件的項目，請調整分類或關鍵字。</div>';
+      updateSoapModalCount();
+      return;
+    }
+
+    if (kw) {
+      const sum = document.createElement("div");
+      sum.style.cssText = "font-size:12px;color:#0369a1;background:#e0f2fe;border:1px solid #bae6fd;border-radius:6px;padding:6px 10px;margin-bottom:8px;";
+      sum.textContent = '🔍 全庫搜尋「' + kwRaw + '」：命中 ' + items.length + ' 項';
+      listBox.appendChild(sum);
+    }
+
+    // 以「子分類 › 細項」分組；關鍵字搜尋時保留大分類路徑，方便辨識來源
+    const groupMap = new Map();
+    items.forEach(it => {
+      const key = (kw ? it.l1 + ' › ' : '') + [it.l2, it.l3].filter(Boolean).join(' › ');
+      if (!groupMap.has(key)) groupMap.set(key, []);
+      groupMap.get(key).push(it.txt);
+    });
+
+    let shown = 0;
+    let truncated = false;
+    groupMap.forEach((arr, key) => {
+      if (shown >= OTSUN_RENDER_LIMIT) { truncated = true; return; }
+      const h = document.createElement("div");
+      h.style.cssText = "font-weight:700;font-size:13px;color:#0369a1;margin:10px 0 6px;padding-bottom:3px;border-bottom:1px solid #e2e8f0;";
+      h.textContent = '📌 ' + key + ' (' + arr.length + '項)';
+      listBox.appendChild(h);
+
+      arr.forEach(txt => {
+        if (shown >= OTSUN_RENDER_LIMIT) { truncated = true; return; }
+        shown++;
+        const lbl = document.createElement("label");
+        lbl.style.cssText = "display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:13px;line-height:1.45;";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = activeSoapModalCtx.selectedSet.has(txt);
+        cb.style.cssText = "margin-top:3px;width:15px;height:15px;accent-color:#b91c1c;";
+        cb.onchange = () => {
+          if (cb.checked) activeSoapModalCtx.selectedSet.add(txt);
+          else activeSoapModalCtx.selectedSet.delete(txt);
+          updateSoapModalCount();
+        };
+        const span = document.createElement("span");
+        span.textContent = txt;
+        lbl.appendChild(cb);
+        lbl.appendChild(span);
+        listBox.appendChild(lbl);
+      });
+    });
+
+    if (truncated) {
+      const tip = document.createElement("div");
+      tip.style.cssText = "text-align:center;color:#b45309;padding:10px;font-size:12px;";
+      tip.textContent = '已顯示前 ' + shown + ' 項，請用關鍵字或分類縮小範圍。';
+      listBox.appendChild(tip);
+    }
+    updateSoapModalCount();
+  }
+
+  function updateSoapModalCount() {
+    const hint = document.getElementById("soapModalCountHint");
+    if (hint && activeSoapModalCtx) {
+      hint.textContent = '已選 ' + activeSoapModalCtx.selectedSet.size + ' 項';
+    }
+  }
+
+  function clearSoapModalChecks() {
+    if (!activeSoapModalCtx) return;
+    activeSoapModalCtx.selectedSet.clear();
+    renderSoapModalItems();
+  }
 
   const PROBLEM_MULTI_OPTIONS = [
     { group: "精細動作與手部操作", items: [
@@ -5766,188 +6197,6 @@
     followup: "overview",
     closing: "overview"
   };
-
-  let activeSoapModalCtx = null;
-
-  function ensureSoapBrowserModal() {
-    if (document.getElementById("soapBrowserModalMask")) return;
-    const mask = document.createElement("div");
-    mask.id = "soapBrowserModalMask";
-    mask.className = "modal-mask no-print";
-    mask.innerHTML = `
-      <div class="modal-panel" style="width:min(860px,96vw);height:min(82vh,760px);">
-        <div class="modal-head">
-          <div>
-            <span class="modal-title" id="soapBrowserTitle">📚 SOAP 臨床病歷與目標庫</span>
-            <span class="modal-sub" id="soapBrowserSub">勾選目標或建議後可直接插入報告欄位</span>
-          </div>
-          <button type="button" class="tm-btn ghost" onclick="closeSoapBrowserModal()">✕ 關閉</button>
-        </div>
-        <div style="padding:10px 14px;background:#f0f9ff;border-bottom:1px solid #cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <select id="soapModalL1" onchange="onSoapModalL1Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
-          <select id="soapModalL2" onchange="onSoapModalL2Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
-          <select id="soapModalL3" onchange="renderSoapModalItems()" style="grid-column:span 2;padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
-        </div>
-        <div id="soapModalList" style="flex:1;overflow-y:auto;padding:12px 14px;background:#ffffff;"></div>
-        <div class="modal-foot">
-          <span id="soapModalCountHint">已選 0 項</span>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="tm-btn" onclick="clearSoapModalChecks()">清除勾選</button>
-            <button type="button" class="tm-btn primary" onclick="insertCheckedSoapItems()">✅ 插入至報告欄位</button>
-          </div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(mask);
-  }
-
-  function openSoapBrowserModal(btnEl, targetType, preferredL1) {
-    ensureSoapBrowserModal();
-    const td = btnEl.closest("td");
-    const area = td ? td.querySelector(".editable-area") : null;
-    if (!area) return;
-
-    activeSoapModalCtx = { area: area, targetType: targetType, selectedSet: new Set() };
-    const titleEl = document.getElementById("soapBrowserTitle");
-    if (targetType === "goal") {
-      titleEl.textContent = "🎯 挑選新學年目標 / 治療目標（SOAP 目標庫）";
-    } else if (targetType === "advice") {
-      titleEl.textContent = "💡 挑選建議 / 總結（SOAP 家居訓練與老師建議庫）";
-    } else {
-      titleEl.textContent = "📚 挑選 SOAP 目標庫內容";
-    }
-
-    const l1Sel = document.getElementById("soapModalL1");
-    l1Sel.innerHTML = "";
-    Object.keys(SOAP_DB).forEach(cat => {
-      const opt = document.createElement("option");
-      opt.value = cat;
-      opt.textContent = cat;
-      if (preferredL1 && SOAP_DB[preferredL1] && cat === preferredL1) opt.selected = true;
-      l1Sel.appendChild(opt);
-    });
-
-    onSoapModalL1Change();
-    document.getElementById("soapBrowserModalMask").classList.add("open");
-    document.body.classList.add("modal-open");
-  }
-
-  function closeSoapBrowserModal() {
-    const mask = document.getElementById("soapBrowserModalMask");
-    if (mask) mask.classList.remove("open");
-    if (!document.querySelector(".modal-mask.open")) {
-      document.body.classList.remove("modal-open");
-    }
-    activeSoapModalCtx = null;
-  }
-
-  function onSoapModalL1Change() {
-    const l1 = document.getElementById("soapModalL1").value;
-    const l2Sel = document.getElementById("soapModalL2");
-    const l1Data = SOAP_DB[l1] || {};
-    const firstVal = Object.values(l1Data)[0];
-    if (firstVal && !Array.isArray(firstVal) && typeof firstVal === "object") {
-      l2Sel.disabled = false;
-      l2Sel.innerHTML = "";
-      Object.keys(l1Data).forEach(k => {
-        const opt = document.createElement("option");
-        opt.value = k;
-        opt.textContent = k;
-        l2Sel.appendChild(opt);
-      });
-      onSoapModalL2Change();
-    } else {
-      l2Sel.disabled = true;
-      l2Sel.innerHTML = `<option value="">（此分類無第二層對象）</option>`;
-      populateSoapModalL3(l1Data, l1);
-    }
-  }
-
-  function onSoapModalL2Change() {
-    const l1 = document.getElementById("soapModalL1").value;
-    const l2 = document.getElementById("soapModalL2").value;
-    populateSoapModalL3((SOAP_DB[l1] && SOAP_DB[l1][l2]) || {}, `${l1} - ${l2}`);
-  }
-
-  function populateSoapModalL3(dataObj, prefix) {
-    const l3Sel = document.getElementById("soapModalL3");
-    l3Sel.innerHTML = "";
-    const keys = Object.keys(dataObj);
-    const optAll = document.createElement("option");
-    optAll.value = "";
-    optAll.textContent = `全部細項 (${prefix} - 共${keys.length}類)`;
-    l3Sel.appendChild(optAll);
-    keys.forEach(k => {
-      const opt = document.createElement("option");
-      opt.value = k;
-      opt.textContent = k;
-      l3Sel.appendChild(opt);
-    });
-    renderSoapModalItems();
-  }
-
-  function renderSoapModalItems() {
-    if (!activeSoapModalCtx) return;
-    const l1 = document.getElementById("soapModalL1").value;
-    const l2 = document.getElementById("soapModalL2").value;
-    const l3 = document.getElementById("soapModalL3").value;
-    const listBox = document.getElementById("soapModalList");
-    listBox.innerHTML = "";
-
-    const l1Data = SOAP_DB[l1] || {};
-    const firstVal = Object.values(l1Data)[0];
-    const isThreeLayer = firstVal && !Array.isArray(firstVal) && typeof firstVal === "object";
-    const targetData = isThreeLayer ? (l1Data[l2] || {}) : l1Data;
-    const comps = l3 ? [l3] : Object.keys(targetData);
-
-    let count = 0;
-    comps.forEach(comp => {
-      const arr = targetData[comp] || [];
-      if (!arr.length) return;
-      const h = document.createElement("div");
-      h.style.cssText = "font-weight:700;font-size:13px;color:#0369a1;margin:10px 0 6px;padding-bottom:3px;border-bottom:1px solid #e2e8f0;";
-      h.textContent = `📌 ${comp} (${arr.length}項)`;
-      listBox.appendChild(h);
-
-      arr.forEach(txt => {
-        count++;
-        const lbl = document.createElement("label");
-        lbl.style.cssText = "display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:13px;line-height:1.45;";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = activeSoapModalCtx.selectedSet.has(txt);
-        cb.style.cssText = "margin-top:3px;width:15px;height:15px;accent-color:#b91c1c;";
-        cb.onchange = () => {
-          if (cb.checked) activeSoapModalCtx.selectedSet.add(txt);
-          else activeSoapModalCtx.selectedSet.delete(txt);
-          updateSoapModalCount();
-        };
-        const span = document.createElement("span");
-        span.textContent = txt;
-        lbl.appendChild(cb);
-        lbl.appendChild(span);
-        listBox.appendChild(lbl);
-      });
-    });
-
-    if (count === 0) {
-      listBox.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:24px;">此分類目前無可用項目。</div>`;
-    }
-    updateSoapModalCount();
-  }
-
-  function updateSoapModalCount() {
-    const hint = document.getElementById("soapModalCountHint");
-    if (hint && activeSoapModalCtx) {
-      hint.textContent = `已選 ${activeSoapModalCtx.selectedSet.size} 項`;
-    }
-  }
-
-  function clearSoapModalChecks() {
-    if (!activeSoapModalCtx) return;
-    activeSoapModalCtx.selectedSet.clear();
-    renderSoapModalItems();
-  }
 
   function insertCheckedSoapItems() {
     if (!activeSoapModalCtx) return;
@@ -6250,4 +6499,3 @@
 </script>
 </body>
 </html>
-
