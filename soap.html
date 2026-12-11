@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>澳門特殊奧運會 — SOAP 臨床病歷與目標庫</title>
+<style>
+:root {
+  --nav-bg: #0f172a;
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --accent: #b91c1c;
+  --accent-hover: #991b1b;
+  --bg-color: #f1f5f9;
+  --surface: #ffffff;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border: #cbd5e1;
+  --danger: #dc2626;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  line-height: 1.5;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 頂部共用導航列（與新版電子病歷系統一致） */
+.navbar {
+  background: var(--nav-bg);
+  color: #fff;
+  padding: 8px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 50px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(15,23,42,0.2);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  text-decoration: none;
+}
+.brand .badge {
+  background: var(--accent);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nav-btn {
+  background: rgba(255,255,255,0.12);
+  color: #f8fafc;
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: 0.15s;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.22); }
+
+#appWrapper { display: flex; flex-direction: column; flex: 1; padding: 14px; }
+.sub-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); padding: 10px 16px; border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 12px; flex-wrap: wrap; gap: 10px;
+}
+.sub-header h1 { margin: 0; color: var(--primary); font-size: 17px; }
+.user-controls { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
+
+.btn { padding: 9px 14px; border: none; border-radius: 7px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-send { background: var(--accent); color: white; flex: 1; }
+.btn-send:hover { background: var(--accent-hover); }
+.btn-sm { padding: 5px 10px; font-size: 12.5px; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-ghost { background: #e2e8f0; color: #1e293b; }
+
+.container { display: flex; gap: 16px; flex: 1; }
+.left-panel {
+  flex: 1.25; display: flex; flex-direction: column; background: var(--surface);
+  border-radius: 10px; border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.04); max-height: calc(100dvh - 135px);
+}
+.filters {
+  padding: 12px; background: #f0f9ff; border-bottom: 1px solid var(--border);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.filters select, .search-input {
+  width: 100%; padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 7px;
+  font-size: 13.5px; font-weight: 500; background: var(--surface); outline: none;
+}
+.filters select:disabled { background: #e2e8f0; color: #94a3b8; }
+#layer3Select, #searchInput { grid-column: span 2; }
+.goal-list { flex: 1; overflow-y: auto; padding: 14px; -webkit-overflow-scrolling: touch; }
+.comp-title { font-size: 13.5px; font-weight: 700; color: #0369a1; margin: 14px 0 8px 0; padding-bottom: 4px; border-bottom: 2px solid #e2e8f0; }
+.comp-title:first-child { margin-top: 0; }
+.goal-card {
+  background: var(--surface); border: 1px solid #e2e8f0; border-radius: 8px;
+  padding: 10px 12px; margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start;
+  transition: border-color 0.15s;
+}
+.goal-card:hover { border-color: #7dd3fc; }
+.goal-text { flex: 1; font-size: 13.5px; color: #334155; white-space: pre-wrap; }
+.add-btn {
+  background: #e0f2fe; color: var(--primary); border: 1px solid #bae6fd;
+  border-radius: 6px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.add-btn:hover { background: #bae6fd; }
+
+.right-panel {
+  flex: 1; background: var(--surface); border-radius: 10px; padding: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.04); display: flex; flex-direction: column;
+  max-height: calc(100dvh - 135px);
+}
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+.format-btn { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px 9px; border-radius: 6px; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.format-btn:hover { background: #e2e8f0; }
+.insert-title-btn { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-weight: 700; margin-left: auto; }
+#editor {
+  flex: 1; min-height: 220px; width: 100%; padding: 12px; border: 1px solid #94a3b8;
+  border-radius: 8px; resize: none; font-size: 14.5px; line-height: 1.6; outline: none; font-family: inherit;
+}
+.sync-bar {
+  margin-top: 10px; padding: 10px; background: #fff1f2; border: 1px solid #fecdd3;
+  border-radius: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.sync-bar select {
+  padding: 7px 10px; border: 1px solid #fda4af; border-radius: 6px; font-size: 13px; font-weight: 600; background: #fff;
+}
+.action-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .container { flex-direction: column; }
+  .left-panel, .right-panel { max-height: none; }
+  .goal-list { max-height: 45dvh; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="brand">
+    <span class="badge">澳門特殊奧運會</span>
+    <span>SOAP 臨床病歷與目標庫（與電子病歷系統同步）</span>
+  </div>
+  <div class="nav-actions">
+    <a href="index.html" class="nav-btn">⬅️ 返回電子病歷系統</a>
+    <button type="button" class="nav-btn" onclick="if(window.opener){window.close();}else{window.location.href='index.html';}">✕ 關閉視窗</button>
+  </div>
+</nav>
+
+<div id="appWrapper">
+  <div class="sub-header">
+    <h1>📋 職能治療 (OT) 臨床病歷與目標庫</h1>
+    <div class="user-controls">
+      <span id="syncStatus" style="color:#059669; font-weight:600;">✅ 已就緒（免登入直接同步模式）</span>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="syncGoalsDbToStorage()">🔄 同步目標庫至病歷系統</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <aside class="left-panel">
+      <div class="filters">
+        <select id="layer1Select" onchange="onLayer1Change()"></select>
+        <select id="layer2Select" onchange="onLayer2Change()"></select>
+        <select id="layer3Select" onchange="renderContent()"></select>
+        <input type="search" id="searchInput" class="search-input" placeholder="🔍 搜尋關鍵字（例如：黏土、握筆、專注力、視覺區辨...）" oninput="renderContent()">
+      </div>
+      <div id="goalList" class="goal-list"></div>
+    </aside>
+
+    <main class="right-panel">
+      <div class="toolbar">
+        <button type="button" class="format-btn" onclick="insertText('S: \n')">S (主觀)</button>
+        <button type="button" class="format-btn" onclick="insertText('O: \n')">O (客觀)</button>
+        <button type="button" class="format-btn" onclick="insertText('A: \n')">A (評估)</button>
+        <button type="button" class="format-btn" onclick="insertText('P: \n')">P (計畫)</button>
+        <button type="button" class="format-btn" onclick="insertText('【短期目標】\n')">短標</button>
+        <button type="button" class="format-btn" onclick="insertText('【長期目標】\n')">長標</button>
+        <button type="button" class="format-btn insert-title-btn" onclick="insertCategoryTitle()">➕ 插入【目前分類標題】</button>
+      </div>
+      <textarea id="editor" placeholder="請從左側點擊「+ 加入」，或直接在此編輯臨床紀錄與目標內容。"></textarea>
+
+      <!-- 一鍵傳送至新版電子病歷系統對應欄位 -->
+      <div class="sync-bar">
+        <label for="targetFieldSelect" style="font-size:13px;font-weight:700;color:#9f1239;">傳送至病歷欄位：</label>
+        <select id="targetFieldSelect">
+          <option value="problem">🧩 主要問題 / 現在的主要問題</option>
+          <option value="goal" selected>🎯 學年目標 / 新學年目標</option>
+          <option value="intervention">🛠️ 治療/訓練項目</option>
+          <option value="advice">💡 建議/總結 / 建議/結案原因</option>
+        </select>
+        <select id="insertModeSelect" title="選擇附加或覆蓋原欄位內容">
+          <option value="append">➕ 附加在原內容後方</option>
+          <option value="replace">🔄 覆蓋該欄位內容</option>
+        </select>
+        <button type="button" class="btn btn-send" onclick="sendToEmrSystem()">📤 一鍵帶入電子病歷報告</button>
+      </div>
+
+      <div class="action-btns">
+        <button type="button" class="btn btn-danger" onclick="clearEditor()">清空</button>
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="copyToClipboard()">📋 複製所有內容至剪貼簿</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const SOAP_DB_STORAGE_KEY = "mso_soap_goals_db_v1";
+const SOAP_SYNC_CHANNEL_KEY = "mso_soap_insert_sync_v1";
+
+// 預設本地資料庫（與 index.html 結構完全一致）
+let DB = {
+  "評估工具": {
+    "標準化發展與動作評估": [
+      "【BOT-2】布魯寧斯-歐西瑞斯基動作精練度測驗第二版，評估精細動作控制、手部協調、身體協調及力量敏捷度。",
+      "【PDMS-2】皮巴迪動作發展量表第二版，評估0-5歲幼童粗大動作（反射、姿勢、移動、物體操作）與精細動作（抓握、視覺動作整合）。"
+    ]
+  },
+  "家居訓練與建議": {
+    "家居訓練": {
+      "精細動作：黏土與手部訓練": [
+        "【做披薩遊戲】讓孩子用手掌底根部用力將黏土壓平當餅皮，再用指尖捏極小的黏土碎屑當作起司撒在上面。",
+        "【包水餃/湯圓】練習把小塊黏土放在掌心搓圓，再用雙手食指與拇指捏合邊緣，訓練指尖精細對掌。"
+      ],
+      "後設認知：自我監察與規劃": [
+        "【少給答案多提問】孩子遇到困難(如積木倒了)時，忍住直接幫忙的衝動，改問：「你覺得剛剛哪裡沒放穩？可以怎麼試試看？」",
+        "【困難度紅綠燈】每天寫功課前，請孩子把作業分成綠燈(我自己會)、黃燈(有點難但可以試)、紅燈(需要大人教)，練習評估任務難度。"
+      ]
+    },
+    "老師建議": {
+      "精細動作：課堂黏土與操作策略": [
+        "【字母與筆畫建構】在學習新字母或注音時，請學童用黏土搓成長條，沿著字卡上的字形輪廓排出來，加深肌肉記憶。",
+        "【垂直面書寫準備】請學童將黏土壓在牆壁或黑板上進行捏塑，這能強迫手腕向上伸展(Extension)，是建立正確握筆角度的關鍵姿勢。"
+      ],
+      "後設認知：課堂認知鷹架與管理": [
+        "【教學大聲思考(Think-Aloud)】老師在黑板示範解數學應用題或閱讀理解時，邊寫邊說出大腦的思考過程：「看到『總共』這個詞，代表我要用加法...」。",
+        "【自我監控檢核表(Checklist)】在作文紙或數學學習單下方印製簡易檢核框(如：[ ]寫名字 [ ]檢查標點符號 [ ]字體工整)，交卷前必須逐一打勾。"
+      ]
+    }
+  },
+  "精細動作": {
+    "掌內操作與指尖指力": [
+      "【前三指捏取】能使用前三指(拇、食、中指)獨立捏取一小塊黏土或小珠子，不使用無名指與小指代償，連續10次達標。"
+    ]
+  },
+  "粗大動作": {
+    "核心肌力與姿勢穩定": [
+      "【俯臥伸展(Prone Extension)】能在俯臥姿勢下雙手雙腳離地維持「超人姿勢」達20秒，展現足夠的背部伸展肌耐力（連續3節）。"
+    ]
+  },
+  "認知": {
+    "注意力與基本概念": [
+      "【多屬性分類】能根據顏色、形狀及大小三個維度將20張混合圖卡進行有系統分類，準確率達90%（連續3節）。"
+    ]
+  },
+  "執行功能": {
+    "一、反應抑制（Response Inhibition）": [
+      "【反應抑制】在「神射手」拍豆袋遊戲中，能抑制對非指定顏色的反應，只拍打指定顏色豆袋，在 10 次拋接中準確率達 80% 以上（連續 3 節）。"
+    ]
+  },
+  "社交": {
+    "社交互動與輪流等待": [
+      "【眼神接觸與打招呼】進入治療室及離開時，能主動面向治療師保持2秒眼神接觸並說出適當問候語，5次中成功4次（連續3節）。"
+    ]
+  },
+  "感覺統合": {
+    "前庭覺與本體覺調節": [
+      "【前庭刺激適應】在治療師控制速度的鞦韆或滑板活動中，能維持頭部與軀幹姿勢穩定達5分鐘，無頭暈噁心或過度尋求衝動（連續3節）。"
+    ]
+  },
+  "視知覺": {
+    "基礎視覺區辨與恆常": [
+      "【視覺區辨(Visual Discrimination)】在「找不同」工作紙中，能於2分鐘內準確圈出兩張相似圖片中的8處細微差異，準確率達85%（連續3節）。"
+    ]
+  },
+  "視覺運動整合": {
+    "圖形仿畫與運筆控制": [
+      "【基礎幾何圖形仿畫】能不使用尺規，獨立仿畫交叉線、正方形、三角形及斜線，線條閉合且角度誤差小於15度，準確率達85%（連續3節）。"
+    ]
+  },
+  "視覺信息處理": {
+    "視覺搜尋與掃描策略": [
+      "【系統化視覺掃描】在密集符號搜尋任務（如劃消測驗）中，能運用「由左至右、由上至下」的系統掃描策略，遺漏率低於10%（連續3節）。"
+    ]
+  }
+};
+
+// 優先從 localStorage 載入最新同步的目標庫
+try {
+  const savedDb = localStorage.getItem(SOAP_DB_STORAGE_KEY);
+  if (savedDb) {
+    const parsed = JSON.parse(savedDb);
+    if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+      DB = parsed;
+      document.getElementById("syncStatus").textContent = "✅ 已載入本機共用目標庫";
+    }
+  }
+} catch (e) {}
+
+function syncGoalsDbToStorage() {
+  try {
+    localStorage.setItem(SOAP_DB_STORAGE_KEY, JSON.stringify(DB));
+    document.getElementById("syncStatus").textContent = "✅ 已將目標庫同步至電子病歷系統 (" + new Date().toLocaleTimeString('zh-HK', {hour12:false}) + ")";
+  } catch (e) {
+    alert("同步失敗：" + e.message);
+  }
+}
+
+// 支援網址參數預設指定目標欄位（例如 soap.html?target=goal）
+(function applyUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  const target = params.get("target");
+  if (target && document.querySelector(`#targetFieldSelect option[value="${target}"]`)) {
+    document.getElementById("targetFieldSelect").value = target;
+  }
+})();
+
+function initLayer1Select() {
+  const layer1Sel = document.getElementById("layer1Select");
+  layer1Sel.innerHTML = "";
+  Object.keys(DB).forEach(cat => {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    if (cat === "家居訓練與建議") opt.selected = true;
+    layer1Sel.appendChild(opt);
+  });
+}
+
+function onLayer1Change() {
+  const layer1 = document.getElementById('layer1Select').value;
+  const layer2Sel = document.getElementById('layer2Select');
+  const layer1Data = DB[layer1] || {};
+  const firstChildVal = Object.values(layer1Data)[0];
+
+  if (firstChildVal && !Array.isArray(firstChildVal) && typeof firstChildVal === 'object') {
+    layer2Sel.disabled = false;
+    layer2Sel.innerHTML = "";
+    Object.keys(layer1Data).forEach(subKey => {
+      const opt = document.createElement("option");
+      opt.value = subKey;
+      opt.textContent = subKey;
+      layer2Sel.appendChild(opt);
+    });
+    onLayer2Change();
+  } else {
+    layer2Sel.disabled = true;
+    layer2Sel.innerHTML = `<option value="">（無需選擇對象，請看下方目標）</option>`;
+    populateLayer3(layer1Data, layer1);
+  }
+}
+
+function onLayer2Change() {
+  const layer1 = document.getElementById('layer1Select').value;
+  const layer2 = document.getElementById('layer2Select').value;
+  populateLayer3((DB[layer1] && DB[layer1][layer2]) || {}, `${layer1} - ${layer2}`);
+}
+
+function populateLayer3(dataObj, labelPrefix) {
+  const layer3Sel = document.getElementById('layer3Select');
+  layer3Sel.innerHTML = '';
+  const keys = Object.keys(dataObj);
+  const optAll = document.createElement('option');
+  optAll.value = '';
+  optAll.textContent = `全部細項 (${labelPrefix} - 共${keys.length}類)`;
+  layer3Sel.appendChild(optAll);
+  keys.forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = k;
+    layer3Sel.appendChild(opt);
+  });
+  renderContent();
+}
+
+function renderContent() {
+  const layer1 = document.getElementById('layer1Select').value;
+  const layer2 = document.getElementById('layer2Select').value;
+  const layer3 = document.getElementById('layer3Select').value;
+  const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+  const box = document.getElementById('goalList');
+  box.innerHTML = '';
+
+  const layer1Data = DB[layer1] || {};
+  const firstChildVal = Object.values(layer1Data)[0];
+  const isThreeLayer = firstChildVal && !Array.isArray(firstChildVal) && typeof firstChildVal === 'object';
+
+  const targetData = isThreeLayer ? (layer1Data[layer2] || {}) : layer1Data;
+  const comps = layer3 ? [layer3] : Object.keys(targetData);
+  let hasItems = false;
+
+  comps.forEach(c => {
+    const rawList = targetData[c] || [];
+    const list = keyword ? rawList.filter(txt => txt.toLowerCase().includes(keyword) || c.toLowerCase().includes(keyword)) : rawList;
+    if (!list.length) return;
+    hasItems = true;
+
+    const title = document.createElement('div');
+    title.className = 'comp-title';
+    title.innerHTML = `📌 <span>${c}</span> <span style="font-weight:normal; font-size:12px;">(${list.length}項)</span>`;
+    box.appendChild(title);
+
+    list.forEach(itemText => {
+      const card = document.createElement('div');
+      card.className = 'goal-card';
+
+      const textSpan = document.createElement('div');
+      textSpan.className = 'goal-text';
+      textSpan.textContent = itemText;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'add-btn';
+      btn.textContent = '+ 加入';
+      btn.onclick = () => insertDraft(itemText);
+
+      card.appendChild(textSpan);
+      card.appendChild(btn);
+      box.appendChild(card);
+    });
+  });
+
+  if (!hasItems) {
+    box.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:30px;">此分類或搜尋條件下暫無資料。</div>';
+  }
+}
+
+function insertDraft(text) {
+  const editor = document.getElementById('editor');
+  const prefix = (editor.value.length > 0 && !editor.value.endsWith('\n')) ? '\n' : '';
+  editor.value += prefix + text + '\n';
+  editor.scrollTop = editor.scrollHeight;
+}
+
+function insertText(text) {
+  const editor = document.getElementById('editor');
+  const prefix = (editor.value.length > 0 && !editor.value.endsWith('\n')) ? '\n\n' : '';
+  editor.value += prefix + text;
+  editor.focus();
+}
+
+function insertCategoryTitle() {
+  const l1 = document.getElementById('layer1Select').value;
+  const l2Sel = document.getElementById('layer2Select');
+  const l2 = !l2Sel.disabled ? l2Sel.value : '';
+  const l3 = document.getElementById('layer3Select').value;
+  const titleStr = l1 + (l2 ? ` - ${l2}` : '') + (l3 ? `（${l3}）` : '');
+  insertText(`【${titleStr}】\n`);
+}
+
+function sendToEmrSystem() {
+  const editor = document.getElementById('editor');
+  const text = editor.value.trim();
+  if (!text) {
+    alert('右側編輯區目前沒有內容，請先從左側加入或輸入文字！');
+    return;
+  }
+  const targetField = document.getElementById('targetFieldSelect').value;
+  const mode = document.getElementById('insertModeSelect').value;
+  const payload = {
+    type: 'MSO_SOAP_INSERT',
+    targetField: targetField,
+    mode: mode,
+    text: text,
+    timestamp: Date.now()
+  };
+
+  // 1. 透過 localStorage storage 事件同步至同網域開啟中的 index.html 分頁
+  try {
+    localStorage.setItem(SOAP_SYNC_CHANNEL_KEY, JSON.stringify(payload));
+  } catch (e) {}
+
+  // 2. 若是由 index.html 以 window.open 或 iframe 開啟，一併發送 postMessage
+  try {
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage(payload, '*');
+    }
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(payload, '*');
+    }
+  } catch (e) {}
+
+  document.getElementById("syncStatus").textContent = "✅ 已傳送至電子病歷系統 (" + new Date().toLocaleTimeString('zh-HK', {hour12:false}) + ")";
+  alert('✅ 已成功傳送至電子病歷系統的對應報告欄位！\n（若您同時開啟著病歷系統分頁，內容已自動填入）');
+}
+
+async function copyToClipboard() {
+  const editor = document.getElementById('editor');
+  if (!editor.value.trim()) return alert('編輯區沒有內容可以複製喔！');
+  try {
+    await navigator.clipboard.writeText(editor.value);
+    alert('✅ 內容已成功複製至剪貼簿！');
+  } catch (err) {
+    editor.select();
+    document.execCommand('copy');
+    alert('✅ 內容已成功複製！');
+  }
+}
+
+function clearEditor() {
+  if (confirm('確定要清空目前撰寫的所有內容嗎？')) {
+    document.getElementById('editor').value = '';
+  }
+}
+
+initLayer1Select();
+onLayer1Change();
+syncGoalsDbToStorage();
+</script>
+</body>
+</html>
