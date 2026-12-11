@@ -2385,7 +2385,7 @@
       <div class="settings-note">已內建本專案預設 Web App 網址；如需更換，可在 Apps Script「部署 → 管理部署」複製新網址。</div>
 
       <label for="geminiModelInput">Gemini AI 模型名稱（選填，預設 gemini-2.5-flash）</label>
-      <input type="text" id="geminiModelInput" value="gemini-3.5-flash-lite" placeholder="例如：gemini-2.5-flash 或 gemini-2.5-pro" autocomplete="off">
+      <input type="text" id="geminiModelInput" value="gemini-2.5-flash" placeholder="例如：gemini-2.5-flash 或 gemini-2.5-pro" autocomplete="off">
       <div class="settings-note">點擊評估工具旁的「✨ AI 臨床推理」時，前端會把個案基本資料、臨床觀察與該工具分數傳送至後端 Apps Script，呼叫 Gemini API 產出結果解釋與臨床推理（需於 Apps Script 指令碼屬性設定 <b>GEMINI_API_KEY</b>）。</div>
 
       <label for="cloudTokenInput">存取 Token</label>
@@ -4482,7 +4482,9 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec';
+  // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
+  const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
+  const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
 
   // ================= Gemini AI 評估結果解釋與臨床分析/推理 =================
   function collectCaseContextForAi() {
@@ -4684,9 +4686,14 @@
   const DEFAULT_CLOUD_TOKEN = 'MSO-7f3k9x2a8c1d4e7A';
 
   function getCloudConfig() {
-    const savedUrl = (localStorage.getItem('mso_cloud_url') || '').trim();
+    let savedUrl = (localStorage.getItem('mso_cloud_url') || '').trim();
     const savedToken = (localStorage.getItem('mso_cloud_token') || '').trim();
     const savedModel = (localStorage.getItem('mso_gemini_model') || '').trim();
+    // 舊版預設網址自動升級到目前這一個 OTSun GAS，避免沿用已失效的部署
+    if (savedUrl && LEGACY_CLOUD_URLS.indexOf(savedUrl) !== -1) {
+      savedUrl = '';
+      localStorage.setItem('mso_cloud_url', DEFAULT_CLOUD_URL);
+    }
     return {
       url: savedUrl || DEFAULT_CLOUD_URL,
       token: savedToken || DEFAULT_CLOUD_TOKEN,
@@ -4976,6 +4983,21 @@
 
   function escapeAttr(str) {
     return encodeURIComponent(String(str == null ? '' : str));
+  }
+
+  // 舊版把多選項文字用 encodeURIComponent 寫進 checkbox 的 value，
+  // 讀回時要還原成中文，否則欄位會變成 %E7%B2%BE… 這類亂碼。
+  function decodePercentText(v) {
+    const raw = String(v == null ? '' : v);
+    if (!/%[0-9A-Fa-f]{2}/.test(raw)) return raw;
+    try { return decodeURIComponent(raw); } catch (e) { return raw; }
+  }
+
+  // 只還原「連續 3 個以上 %XX」的片段，避免誤傷正常含 % 的文字（如「80%」）
+  function repairPercentMojibake(text) {
+    return String(text == null ? '' : text).replace(/(?:%[0-9A-Fa-f]{2}){3,}/g, m => {
+      try { return decodeURIComponent(m); } catch (e) { return m; }
+    });
   }
 
   // ================= 全域訊息：接收常模頁橋接結果 =================
@@ -5437,7 +5459,7 @@
         // 3. 還原主要可編輯文字區 (.editable-area)
         if (Array.isArray(sData.editables)) {
           secEl.querySelectorAll('.editable-area').forEach((el, idx) => {
-            if (sData.editables[idx] !== undefined) el.innerHTML = sData.editables[idx];
+            if (sData.editables[idx] !== undefined) el.innerHTML = repairPercentMojibake(sData.editables[idx]);
           });
         }
 
@@ -6220,7 +6242,7 @@
     const chipsBox = td ? td.querySelector(".soap-selected-chips") : null;
     if (!dropdown || !area) return;
 
-    const checkedVals = Array.from(dropdown.querySelectorAll("input[type='checkbox']:checked")).map(c => c.value);
+    const checkedVals = Array.from(dropdown.querySelectorAll("input[type='checkbox']:checked")).map(c => decodePercentText(c.value));
     dropdown.dataset.values = JSON.stringify(checkedVals);
 
     if (chipsBox) {
@@ -6286,7 +6308,7 @@
           const pickerLabel = found.kind === "problem" ? "☑️ 選擇現在的主要問題（可多選）" : "☑️ 選擇治療/訓練項目（可多選）";
           const menuHtml = optGroups.map(g => `
             <div style="padding:3px 10px;font-size:8pt;font-weight:700;color:#475569;background:#f8fafc;">${escapeHtml(g.group)}</div>
-            ${g.items.map(it => `<label><input type="checkbox" value="${escapeAttr(it)}" onchange="onMultiOptionCheckboxChange(this)"> ${escapeHtml(it)}</label>`).join("")}
+            ${g.items.map(it => `<label><input type="checkbox" value="${escapeHtml(it)}" onchange="onMultiOptionCheckboxChange(this)"> ${escapeHtml(it)}</label>`).join("")}
           `).join("");
 
           bar.innerHTML = `
@@ -6457,6 +6479,19 @@
 
     refreshCaseSelector();
     fitAllPagesToScreen();
+
+    // 修正舊版多選按鈕已寫入的百分號亂碼（只處理連續 %XX 片段）
+    let mojibakeFixed = 0;
+    document.querySelectorAll('.editable-area, .obs-val').forEach(el => {
+      const before = el.innerHTML || '';
+      if (!/%[0-9A-Fa-f]{2}/.test(before)) return;
+      const after = repairPercentMojibake(before);
+      if (after !== before) {
+        el.innerHTML = after;
+        mojibakeFixed++;
+      }
+    });
+    if (mojibakeFixed > 0) scheduleAutosave();
 
     // 初始化各評估工具空白狀態（列印時隱藏未填寫的分析區）
     document.querySelectorAll('.tool-section-wrap').forEach(w => {
