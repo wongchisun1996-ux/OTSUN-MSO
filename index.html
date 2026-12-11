@@ -689,6 +689,23 @@
   .mini-action-btn:hover {
     background: #dbeafe;
   }
+  .mini-action-btn.btn-ai {
+    background: #f5f3ff;
+    border-color: #c4b5fd;
+    color: #6d28d9;
+    font-weight: 600;
+  }
+  .mini-action-btn.btn-ai:hover {
+    background: #ede9fe;
+    border-color: #a78bfa;
+  }
+  .mini-action-btn.btn-ai:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+  .tool-status-pill[data-status="ai"] { background: #ede9fe; color: #5b21b6; }
+  .tool-status-pill[data-status="loading"] { background: #e0f2fe; color: #0369a1; }
+
 
   .sync-tag {
     font-size: 8pt;
@@ -740,24 +757,52 @@
 
   .editable-area:focus { background: #fffbeb; }
 
+  /* 強制清除複製貼上夾帶的底線與系統智慧辨識底線 */
+  .editable-area *,
+  .obs-val * {
+    border-bottom: none !important;
+    text-decoration: none !important;
+    background-color: transparent !important;
+    color: inherit !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+  }
+
+  .editable-area a,
+  .obs-val a {
+    pointer-events: none;
+    text-decoration: none !important;
+    border-bottom: none !important;
+    color: inherit !important;
+  }
+
   .obs-line {
     display: flex;
     align-items: flex-start;
-    margin-bottom: 1.5px;
+    margin-bottom: 2px;
   }
+
+  /* 固定寬度 9.2em，讓所有項目的「：」垂直對齊在同一條直線上 */
   .obs-label {
-    white-space: nowrap;
+    width: 9.2em;
     flex-shrink: 0;
+    display: inline-flex;
+    justify-content: space-between;
+    white-space: nowrap;
+    padding-right: 4px;
+    font-weight: 500;
   }
+
   .obs-val {
     flex: 1;
     min-height: 18px;
     outline: none;
     border-bottom: 1px dotted #cbd5e1;
-    padding-left: 3px;
+    padding-left: 2px;
     white-space: pre-wrap;
     word-break: break-word;
   }
+
   .obs-val:focus {
     background: #fffbeb;
     border-bottom: 1px solid #dc2626;
@@ -1207,145 +1252,101 @@
     .tool-analysis .ta-text:empty { display: none !important; }
   }
 
-  /* ================= OTSun 臨床目標庫查詢與一鍵帶入樣式 ================= */
-  .btn-otsun {
-    background: #d97706;
-    color: #ffffff;
-    border: 1px solid #b45309;
-  }
-  .btn-otsun:hover {
-    background: #b45309;
-  }
-  .otsun-quick-btn {
-    background: #fef3c7;
-    border: 1px solid #f59e0b;
-    color: #92400e;
-    border-radius: 4px;
-    padding: 1px 8px;
-    font-size: 8.5pt;
-    font-family: var(--doc-font);
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    transition: 0.15s;
-  }
-  .otsun-quick-btn:hover {
-    background: #fde68a;
-    border-color: #d97706;
-  }
-  .sec-header-flex {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-  }
-  .otsun-filter-bar {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr 1.3fr auto;
-    gap: 8px;
-    padding: 10px 14px;
-    background: #f8fafc;
-    border-bottom: 1px solid #cbd5e1;
-    align-items: center;
-  }
-  @media screen and (max-width: 820px) {
-    .otsun-filter-bar {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .otsun-filter-bar select,
-  .otsun-filter-bar input {
-    width: 100%;
-    padding: 6px 8px;
-    border: 1px solid #94a3b8;
-    border-radius: 6px;
-    font-size: 13px;
-    font-family: var(--doc-font);
-    background: #ffffff;
-  }
-  .otsun-target-bar {
+  /* ================= 子分頁按鈕與 SOAP 庫快速填寫列 ================= */
+  .report-subtab-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 7px 14px;
-    background: #fffbeb;
-    border-bottom: 1px solid #fde68a;
-    font-size: 12.5px;
-    color: #78350f;
-  }
-  .otsun-target-bar select {
-    padding: 4px 8px;
-    border: 1px solid #f59e0b;
-    border-radius: 5px;
-    font-size: 12.5px;
-    font-family: var(--doc-font);
-    background: #ffffff;
-    font-weight: 700;
-    color: #92400e;
-  }
-  .otsun-table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
+    max-width: 210mm;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
   }
-  .otsun-table th,
-  .otsun-table td {
-    border-bottom: 1px solid #e2e8f0;
-    padding: 8px 8px;
-    text-align: left;
-    vertical-align: top;
-    line-height: 1.45;
+  .report-subtab-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
   }
-  .otsun-table th {
+  .subtab-btn {
     background: #f1f5f9;
-    color: #1e293b;
-    font-weight: 700;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    white-space: nowrap;
-  }
-  .otsun-table tr:hover td {
-    background: #fffbeb;
-  }
-  .otsun-tag {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 11.5px;
-    font-weight: 600;
-    background: #e2e8f0;
     color: #334155;
-    white-space: nowrap;
-  }
-  .otsun-tag.l1 { background: #fee2e2; color: #991b1b; }
-  .otsun-tag.l2 { background: #fef3c7; color: #92400e; }
-  .otsun-tag.l3 { background: #e0f2fe; color: #075985; }
-  .otsun-insert-btn {
-    background: #16a34a;
-    color: #ffffff;
-    border: none;
-    border-radius: 5px;
-    padding: 4px 9px;
-    font-size: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 12.5px;
     font-weight: 700;
     font-family: var(--doc-font);
     cursor: pointer;
+    transition: all 0.15s;
     white-space: nowrap;
   }
-  .otsun-insert-btn:hover {
-    background: #15803d;
+  .subtab-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
   }
-  .otsun-insert-btn.inserted {
-    background: #0d9488;
+  .subtab-btn.active {
+    background: #b91c1c;
+    color: #ffffff;
+    border-color: #991b1b;
+  }
+  .soap-quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .soap-picker-trigger {
+    background: #eff6ff !important;
+    border: 1px solid #93c5fd !important;
+    color: #1e3a8a !important;
+    border-radius: 4px;
+    padding: 2px 18px 2px 8px;
+    font-size: 8.5pt;
+    font-weight: 700;
+  }
+  .soap-picker-trigger:hover {
+    background: #dbeafe !important;
+  }
+  .soap-db-btn {
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 8.5pt;
+    font-weight: 700;
+    font-family: var(--doc-font);
+    cursor: pointer;
+  }
+  .soap-db-btn:hover {
+    background: #fde68a;
+  }
+  .soap-selected-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    font-size: 8pt;
+    color: #475569;
+  }
+  .soap-chip {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    border-radius: 999px;
+    padding: 0 7px;
+    font-size: 7.8pt;
+    font-weight: 600;
   }
   @media print {
-    .otsun-quick-btn { display: none !important; }
+    .report-subtab-bar, .soap-quick-bar { display: none !important; }
   }
 
 </style>
@@ -1372,7 +1373,7 @@
       <option value="multi-page">📄 列印調整：內容過長自動分頁</option>
     </select>
     <button class="btn btn-norm" onclick="syncNormResultsToActiveReport(false)" title="從 MABC-3 / BOT-2 / BOT-3 / TVPS-4 / DEM 等常模計算頁直接帶入最新結果">📥 同步常模數據</button>
-    <button class="btn btn-otsun" onclick="openOtsunModal()" title="從 Google Sheets OTSun 工作表查詢治療目標與訓練項目並一鍵帶入報告">📚 OTSun 目標庫</button>
+    <button class="btn" style="background:#7c3aed;color:#fff;" onclick="runAllToolsAiAnalysis()" title="使用 Gemini AI 為目前報告中所有已填寫的評估工具生成深度結果解釋與臨床分析/推理">✨ AI 臨床分析</button>
     <button class="btn btn-secondary" onclick="syncBasicInfoAcrossReports()" title="將目前頁面的基本資料同步套用至初評、跟進、結案及日報">🔄 同步個案資料</button>
     <button class="btn btn-cloud" onclick="uploadCurrentCaseToCloud(this)" title="將目前病歷上傳到 Google Sheets 後端">☁️ 上傳雲端</button>
     <button class="btn btn-cloud" onclick="openCloudCases()" title="從 Google Sheets 下載已存病歷">⬇️ 雲端下載</button>
@@ -1542,30 +1543,30 @@
             <!-- 區塊 4：學年目標 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>學年目標</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('initial:goal')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>學年目標</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-md"><div class="editable-area" data-otsun-slot="initial:goal" contenteditable="true" data-placeholder="請輸入本學年治療/訓練目標..."></div></td>
+                <td class="box-h-md"><div class="editable-area" contenteditable="true" data-placeholder="請輸入本學年治療/訓練目標..."></div></td>
               </tr>
             </table>
 
             <!-- 區塊 5：治療/訓練項目 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>治療/訓練項目</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('initial:item')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>治療/訓練項目</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-md"><div class="editable-area" data-otsun-slot="initial:item" contenteditable="true" data-placeholder="請輸入預計進行之治療/訓練介入項目..."></div></td>
+                <td class="box-h-md"><div class="editable-area" contenteditable="true" data-placeholder="請輸入預計進行之治療/訓練介入項目..."></div></td>
               </tr>
             </table>
 
             <!-- 區塊 6：建議/總結 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>建議/總結</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('initial:summary')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>建議/總結</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-sm"><div class="editable-area" data-otsun-slot="initial:summary" contenteditable="true" data-placeholder="請輸入居家/學校配合建議及總結..."></div></td>
+                <td class="box-h-sm"><div class="editable-area" contenteditable="true" data-placeholder="請輸入居家/學校配合建議及總結..."></div></td>
               </tr>
             </table>
 
@@ -1738,30 +1739,30 @@
             <!-- 區塊 5：新學年目標 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>新學年目標</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('followup:goal')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>新學年目標</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-sm"><div class="editable-area" data-otsun-slot="followup:goal" contenteditable="true" data-placeholder="請輸入新學年治療目標..."></div></td>
+                <td class="box-h-sm"><div class="editable-area" contenteditable="true" data-placeholder="請輸入新學年治療目標..."></div></td>
               </tr>
             </table>
 
             <!-- 區塊 6：治療/訓練項目 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>治療/訓練項目</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('followup:item')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>治療/訓練項目</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-sm"><div class="editable-area" data-otsun-slot="followup:item" contenteditable="true" data-placeholder="請輸入治療/訓練項目..."></div></td>
+                <td class="box-h-sm"><div class="editable-area" contenteditable="true" data-placeholder="請輸入治療/訓練項目..."></div></td>
               </tr>
             </table>
 
             <!-- 區塊 7：建議/總結 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>建議/總結</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('followup:summary')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>建議/總結</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-sm"><div class="editable-area" data-otsun-slot="followup:summary" contenteditable="true" data-placeholder="請輸入建議/總結..."></div></td>
+                <td class="box-h-sm"><div class="editable-area" contenteditable="true" data-placeholder="請輸入建議/總結..."></div></td>
               </tr>
             </table>
 
@@ -1934,30 +1935,30 @@
             <!-- 區塊 5：新學年目標 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>新學年目標</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('followup:goal')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>新學年目標</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-sm"><div class="editable-area" data-otsun-slot="followup:goal" contenteditable="true" data-placeholder="請輸入新學年治療目標..."></div></td>
+                <td class="box-h-sm"><div class="editable-area" contenteditable="true" data-placeholder="請輸入新學年治療目標..."></div></td>
               </tr>
             </table>
 
             <!-- 區塊 6：治療/訓練項目 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>治療/訓練項目</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('followup:item')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>治療/訓練項目</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-sm"><div class="editable-area" data-otsun-slot="followup:item" contenteditable="true" data-placeholder="請輸入治療/訓練項目..."></div></td>
+                <td class="box-h-sm"><div class="editable-area" contenteditable="true" data-placeholder="請輸入治療/訓練項目..."></div></td>
               </tr>
             </table>
 
             <!-- 區塊 7：建議/總結 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>建議/總結</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('followup:summary')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>建議/總結</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-sm"><div class="editable-area" data-otsun-slot="followup:summary" contenteditable="true" data-placeholder="請輸入建議/總結..."></div></td>
+                <td class="box-h-sm"><div class="editable-area" contenteditable="true" data-placeholder="請輸入建議/總結..."></div></td>
               </tr>
             </table>
 
@@ -2127,10 +2128,10 @@
             <!-- 區塊 5：建議/結案原因 -->
             <table class="report-table">
               <tr class="sec-header">
-                <td><div class="sec-header-flex"><span>建議/結案原因</span><button type="button" class="otsun-quick-btn no-print" onclick="openOtsunModal('closing:summary')">📚 OTSun 目標庫帶入</button></div></td>
+                <td>建議/結案原因</td>
               </tr>
               <tr class="content-row">
-                <td class="box-h-closing-goal"><div class="editable-area" data-otsun-slot="closing:summary" contenteditable="true" data-placeholder="請輸入居家/學校後續建議及結案原因..."></div></td>
+                <td class="box-h-closing-goal"><div class="editable-area" contenteditable="true" data-placeholder="請輸入居家/學校後續建議及結案原因..."></div></td>
               </tr>
             </table>
 
@@ -2380,8 +2381,12 @@
     </div>
     <div class="settings-body">
       <label for="cloudUrlInput">Apps Script Web App 網址（結尾須為 /exec）</label>
-      <input type="url" id="cloudUrlInput" value="https://script.google.com/macros/s/AKfycbxf4u35yp4Rr8GOWkmggjVSXiQ0yh-ETp9stPFxmX9b9XtJC_5IQkV1-hbOp2KjBGjhLw/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
+      <input type="url" id="cloudUrlInput" value="https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
       <div class="settings-note">已內建本專案預設 Web App 網址；如需更換，可在 Apps Script「部署 → 管理部署」複製新網址。</div>
+
+      <label for="geminiModelInput">Gemini AI 模型名稱（選填，預設 gemini-2.5-flash）</label>
+      <input type="text" id="geminiModelInput" value="gemini-2.5-flash" placeholder="例如：gemini-2.5-flash 或 gemini-2.5-pro" autocomplete="off">
+      <div class="settings-note">點擊評估工具旁的「✨ AI 臨床推理」時，前端會把個案基本資料、臨床觀察與該工具分數傳送至後端 Apps Script，呼叫 Gemini API 產出結果解釋與臨床推理（需於 Apps Script 指令碼屬性設定 <b>GEMINI_API_KEY</b>）。</div>
 
       <label for="cloudTokenInput">存取 Token</label>
       <input type="text" id="cloudTokenInput" value="MSO-7f3k9x2a8c1d4e7A" placeholder="與 Apps Script 指令碼屬性 MSO_TOKEN 一致" autocomplete="off">
@@ -2431,80 +2436,6 @@
     </div>
   </div>
 </div>
-
-<!-- =====================================================================
-     OTSun 臨床病歷與目標庫查詢 Modal (讀取 Google Sheets「OTSun」分頁)
-     ===================================================================== -->
-<div id="otsunModalMask" class="modal-mask no-print" role="dialog" aria-modal="true" aria-labelledby="otsunModalTitle">
-  <div class="modal-panel" style="width:min(1120px,96vw);height:min(88vh,860px);">
-    <div class="modal-head" style="background:#78350f;">
-      <div>
-        <span class="modal-title" id="otsunModalTitle">📚 OTSun 臨床病歷與目標庫</span>
-        <span class="modal-sub" id="otsunModalStats">從 Google Sheets「OTSun」分頁即時檢索並一鍵帶入報告</span>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="tm-btn" onclick="reloadOtsunDatabase(true)">🔄 重新載入雲端資料庫</button>
-        <button type="button" class="tm-btn ghost" onclick="closeOtsunModal()">✕ 關閉</button>
-      </div>
-    </div>
-
-    <!-- 帶入目標欄位選擇與插入模式 -->
-    <div class="otsun-target-bar">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <label for="otsunTargetSlot"><strong>🎯 一鍵帶入至：</strong></label>
-        <select id="otsunTargetSlot">
-          <option value="initial:goal">1. 初評報告 — 學年目標</option>
-          <option value="initial:item">1. 初評報告 — 治療/訓練項目</option>
-          <option value="initial:summary">1. 初評報告 — 建議/總結</option>
-          <option value="followup:goal">2. 跟進報告 — 新學年目標</option>
-          <option value="followup:item">2. 跟進報告 — 治療/訓練項目</option>
-          <option value="followup:summary">2. 跟進報告 — 建議/總結</option>
-          <option value="closing:summary">3. 結案報告 — 建議/結案原因</option>
-          <option value="daily:active">4. 治療日報 — 目前/首筆訓練內容</option>
-        </select>
-
-        <label for="otsunInsertFormat" style="margin-left:6px;"><strong>帶入格式：</strong></label>
-        <select id="otsunInsertFormat">
-          <option value="content-only">僅帶入目標／建議內文</option>
-          <option value="with-path">含分類路徑（【大類／細項】內文）</option>
-          <option value="numbered">自動編號條列（1. 2. 3. ...）</option>
-        </select>
-      </div>
-      <div style="font-size:12px;color:#92400e;">
-        💡 點擊任一列右側「➕ 一鍵帶入」即可追加寫入報告，支援連續多筆帶入
-      </div>
-    </div>
-
-    <!-- 四層連動篩選與關鍵字搜尋列 -->
-    <div class="otsun-filter-bar">
-      <select id="otsunFilterL1" onchange="onOtsunL1Change()">
-        <option value="">全部第一層大類 (L1)</option>
-      </select>
-      <select id="otsunFilterL2" onchange="onOtsunL2Change()">
-        <option value="">全部第二層目標/項目 (L2)</option>
-      </select>
-      <select id="otsunFilterL3" onchange="renderOtsunFilteredRows()">
-        <option value="">全部第三層細項 (L3)</option>
-      </select>
-      <input type="search" id="otsunSearchKeyword" placeholder="🔍 輸入關鍵字搜尋（例：剪刀、握筆、前庭、視覺搜尋、扣鈕...）" oninput="renderOtsunFilteredRows()">
-      <button type="button" class="tm-btn" onclick="resetOtsunFilters()">清除篩選</button>
-    </div>
-
-    <!-- 查詢結果清單 -->
-    <div class="cloud-list" id="otsunResultsContainer">
-      <div class="cloud-empty">正在載入 OTSun 目標庫…</div>
-    </div>
-
-    <div class="modal-foot">
-      <span id="otsunFooterCount">顯示 0 筆資料</span>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button type="button" class="tm-btn primary" onclick="insertAllVisibleOtsunRows()" title="將目前篩選出的前 15 筆一併帶入所選欄位">⚡ 批次帶入前 15 筆</button>
-        <button type="button" class="tm-btn" onclick="closeOtsunModal()">完成並關閉</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 
 <script>
   // ================= 本地時區 (Macau / Asia/Macau) 日期格式化工具 =================
@@ -2794,37 +2725,38 @@
     url: TOOL_SCHEMAS[key].url || ''
   }));
 
-  // SICO 觀察表分組（用於勾選與自動分析）
+  // SICO 觀察表分組（依據評估圖片內容更新：1.觸覺功能 2.前庭及本體覺 3.動作協調與動作計畫 4.視知覺與眼神接觸 5.情緒與行為調節）
   const SICO_GROUP_DEFS = [
-    {
-      key: '前庭本體感覺',
-      rows: [
-        { label: '前庭尋求：', items: ['無', '前庭平衡不穩', '重力不安全感', '前庭區辨不準', '本體覺尋求', '本體覺區辨不準'] }
-      ]
-    },
     {
       key: '觸覺功能',
       rows: [
-        { label: '觸覺防禦：', items: ['頭部', '口周', '上肢', '下肢', '軀幹'] },
-        { label: '觸覺尋求：', items: ['頭部', '口周', '上肢', '下肢', '軀幹'] }
+        { label: '觸覺防禦：', items: ['面部/口周', '手部', '腳底/下肢', '衣物/標籤/質地', '輕觸/突如其來接觸', '避免弄髒雙手'] },
+        { label: '觸覺尋求：', items: ['觸摸物品/表面', '玩弄細小物件/質感', '咬手指/衣領/物品', '喜歡緊壓/擁抱', '對痛覺/溫度反應遲鈍'] }
       ]
     },
     {
-      key: '動作計畫',
+      key: '前庭及本體覺',
       rows: [
-        { label: '', items: ['發想問題', '動作序列安排', '動作調整問題', '雙側動作整合問題', '慣用手未建立', '姿勢維持問題', '軀幹過伸現象'] }
+        { label: '前庭功能：', items: ['懼高/重力不安全感', '害怕傾斜/離開地面', '易暈車/盪鞦韆不適', '過度旋轉/搖晃尋求', '動態平衡/跌倒風險'] },
+        { label: '本體覺功能：', items: ['用力過猛(關門/握筆/拍打)', '跌坐/靠牆/趴桌支撐', '喜歡推拉/搬重/擠壓', '關節位置覺/施力調節欠佳'] }
       ]
     },
     {
-      key: '眼神接觸及視線追視',
+      key: '動作協調與動作計畫',
       rows: [
-        { label: '', items: ['視野狹窄', '視線跳脫', '不能持續追視物件移動', '眼神對望較少', '搜尋物件有困難'] }
+        { label: '', items: ['動作發想困難(不知如何開始)', '多步驟動作序列安排困難', '雙側動作整合/協調困難', '慣用手未明確建立', '精細操作/握筆/剪貼笨拙', '姿勢維持/核心穩定不足'] }
       ]
     },
     {
-      key: '行為及情緒調節',
+      key: '視知覺與眼神接觸',
       rows: [
-        { label: '', items: ['注意力欠集中', '較容易衝動', '自我概念差', '缺乏自信心', '情緒易起伏或激動'] }
+        { label: '', items: ['眼神接觸較少/短暫', '視線追視移動物件困難', '視覺搜尋/從背景找物困難', '空間方向/左右/上下概念混淆', '視動協調(仿畫/抄寫/接球)較弱'] }
+      ]
+    },
+    {
+      key: '情緒與行為調節',
+      rows: [
+        { label: '', items: ['注意力短暫/易受干擾', '衝動控制較弱/難等待', '轉換活動/環境適應困難', '情緒起伏大/易挫折或哭鬧', '自我概念/自信心較低'] }
       ]
     }
   ];
@@ -2853,7 +2785,8 @@
           <span class="tool-title" style="text-decoration:underline;">感覺統合及兒童行為觀察表 (SICO)：</span>
           <span class="tool-status-pill" data-status="empty">未擷取</span>
           <span class="tool-btn-group no-print">
-            <button class="mini-action-btn" onclick="regenerateToolAnalysis('SICO')">↻ 生成分析</button>
+            <button class="mini-action-btn btn-ai" onclick="generateToolAiAnalysis('SICO', this)" title="透過後端 Gemini AI 生成個人化結果解釋與臨床推理">✨ AI 臨床推理</button>
+            <button class="mini-action-btn" onclick="regenerateToolAnalysis('SICO')" title="使用本機規則庫快速生成">↻ 規則生成</button>
             <button class="mini-action-btn" onclick="clearToolResult('SICO')">🧹 清除</button>
           </span>
           <span class="sico-sync-badge"></span>
@@ -2901,7 +2834,8 @@
           <span class="tool-status-pill" data-status="empty">未擷取</span>
           <span class="tool-btn-group no-print">
             ${openBtn}
-            <button class="mini-action-btn" onclick="regenerateToolAnalysis('${schema.short}')">↻ 生成分析</button>
+            <button class="mini-action-btn btn-ai" onclick="generateToolAiAnalysis('${schema.short}', this)" title="透過後端 Gemini AI 生成個人化結果解釋與臨床推理">✨ AI 臨床推理</button>
+            <button class="mini-action-btn" onclick="regenerateToolAnalysis('${schema.short}')" title="使用本機規則庫快速生成">↻ 規則生成</button>
             <button class="mini-action-btn" onclick="clearToolResult('${schema.short}')">🧹 清除</button>
           </span>
         </div>
@@ -2989,9 +2923,10 @@
         const meta = CLINICAL_OBS_ITEMS.find(i => i.key === key);
         if (!meta) return;
         const val = savedObsText[key] || '';
+        const cleanTitle = meta.label.replace(/[：:]+$/, '');
         obsHtml += `
           <div class="obs-line" data-obs-key="${key}">
-            <span class="obs-label">${meta.label}</span>
+            <span class="obs-label"><span>${cleanTitle}</span><span>：</span></span>
             <div class="obs-val" contenteditable="true">${val}</div>
           </div>
         `;
@@ -3174,10 +3109,184 @@
     }
   }
 
-  // 監聽其他分頁常模計算器即時寫入的 storage 事件
+
+
+  // ================= 接收 soap.html 傳送之 SOAP 內容並填入當前報告 =================
+  function findReportEditableByHeaders(secEl, headers) {
+    if (!secEl) return null;
+    const wanted = Array.isArray(headers) ? headers : [headers];
+    const tables = Array.from(secEl.querySelectorAll('table.report-table'));
+    for (const tbl of tables) {
+      const hCell = tbl.querySelector('tr.sec-header td');
+      if (!hCell) continue;
+      const hText = hCell.textContent.trim();
+      if (wanted.includes(hText)) {
+        const area = tbl.querySelector('tr.content-row td .editable-area');
+        if (area) return area;
+      }
+    }
+    return null;
+  }
+
+  function appendTextToEditableArea(area, incomingText, mode) {
+    if (!area) return false;
+    const cleanIncoming = String(incomingText || '').trim();
+    if (!cleanIncoming) return false;
+    const existing = (area.innerText || '').trim();
+    if (mode === 'replace' || !existing) {
+      area.textContent = cleanIncoming;
+    } else {
+      area.textContent = existing + '\n' + cleanIncoming;
+    }
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+
+  function applySoapPayloadToReport(payload) {
+    if (!payload || typeof payload !== 'object') return { filledCount: 0, secTitle: '' };
+
+    // 決定目標報告區塊（初評 / 跟進 / 結案）
+    let targetSecId = '';
+    const reqReport = String(payload.reportType || payload.targetReport || payload.report || '').toLowerCase();
+    if (reqReport.includes('init') || reqReport.includes('initial')) targetSecId = 'sec-initial';
+    else if (reqReport.includes('follow')) targetSecId = 'sec-followup';
+    else if (reqReport.includes('clos')) targetSecId = 'sec-closing';
+    else {
+      const activeSec = document.querySelector('.doc-section.active');
+      if (activeSec && ['sec-initial', 'sec-followup', 'sec-closing'].includes(activeSec.id)) {
+        targetSecId = activeSec.id;
+      } else {
+        targetSecId = 'sec-initial';
+      }
+    }
+
+    const secEl = document.getElementById(targetSecId);
+    if (!secEl) return { filledCount: 0, secTitle: '' };
+
+    const mode = payload.mode === 'replace' ? 'replace' : 'append';
+    let filledCount = 0;
+
+    // 支援結構化欄位對應（S / O / A / P 或 problem / goal / intervention / advice / progress）
+    const fieldMap = [
+      { keys: ['problem', 'problems', 'mainProblem', 'currentProblem', 'subjective', 's'], headers: ['主要問題', '現在的主要問題'] },
+      { keys: ['goal', 'goals', 'yearGoal', 'nextYearGoal', 'assessment', 'a'], headers: ['學年目標', '新學年目標'] },
+      { keys: ['intervention', 'interventions', 'treatment', 'plan', 'p'], headers: ['治療/訓練項目'] },
+      { keys: ['advice', 'summary', 'closingReason', 'recommendation'], headers: ['建議/總結', '建議/結案原因'] },
+      { keys: ['progress', 'objective', 'o'], headers: ['本學年進展狀況 (臨床觀察 / 評估工具)'] }
+    ];
+
+    for (const map of fieldMap) {
+      let val = '';
+      for (const k of map.keys) {
+        if (payload[k] !== undefined && payload[k] !== null && String(payload[k]).trim() !== '') {
+          val = String(payload[k]).trim();
+          break;
+        }
+      }
+      if (!val) continue;
+
+      let area = findReportEditableByHeaders(secEl, map.headers);
+      if (!area && map.headers.includes('本學年進展狀況 (臨床觀察 / 評估工具)')) {
+        const progTbl = Array.from(secEl.querySelectorAll('table.report-table')).find(t => {
+          const hc = t.querySelector('tr.sec-header td');
+          return hc && hc.textContent.trim().includes('進展狀況');
+        });
+        if (progTbl) area = progTbl.querySelector('.default-followup-progress, .editable-area');
+      }
+      if (appendTextToEditableArea(area, val, mode)) filledCount++;
+    }
+
+    // 若傳入單一 text / content / draft 且尚未填入任何欄位，依 targetField 或目前聚焦欄位填入
+    const fallbackText = String(payload.text || payload.content || payload.draft || '').trim();
+    if (filledCount === 0 && fallbackText) {
+      let targetArea = null;
+      const tField = String(payload.targetField || payload.field || '').toLowerCase();
+      if (tField.includes('goal')) {
+        targetArea = findReportEditableByHeaders(secEl, ['學年目標', '新學年目標']);
+      } else if (tField.includes('prob')) {
+        targetArea = findReportEditableByHeaders(secEl, ['主要問題', '現在的主要問題']);
+      } else if (tField.includes('interv') || tField.includes('treat')) {
+        targetArea = findReportEditableByHeaders(secEl, ['治療/訓練項目']);
+      } else if (tField.includes('adv') || tField.includes('clos') || tField.includes('summ')) {
+        targetArea = findReportEditableByHeaders(secEl, ['建議/總結', '建議/結案原因']);
+      } else if (tField.includes('prog')) {
+        targetArea = secEl.querySelector('.default-followup-progress');
+      }
+
+      if (!targetArea) {
+        const activeEl = document.activeElement;
+        if (activeEl && secEl.contains(activeEl) && activeEl.classList && activeEl.classList.contains('editable-area')) {
+          targetArea = activeEl;
+        }
+      }
+      if (!targetArea) {
+        targetArea = findReportEditableByHeaders(secEl, ['學年目標', '新學年目標', '主要問題', '現在的主要問題', '建議/總結', '建議/結案原因']);
+      }
+      if (appendTextToEditableArea(targetArea, fallbackText, mode)) filledCount++;
+    }
+
+    const secNameMap = {
+      'sec-initial': '初評報告',
+      'sec-followup': '跟進報告',
+      'sec-closing': '結案報告'
+    };
+
+    if (filledCount > 0) {
+      if (typeof scheduleAutosave === 'function') scheduleAutosave();
+      if (typeof fitAllPagesToScreen === 'function') fitAllPagesToScreen();
+    }
+
+    return { filledCount, secTitle: secNameMap[targetSecId] || '報告' };
+  }
+
+  function handleIncomingSoapData(rawData) {
+    if (!rawData) return;
+    let payload = rawData;
+    if (typeof rawData === 'string') {
+      try { payload = JSON.parse(rawData); } catch (e) { payload = { text: rawData }; }
+    }
+    if (payload && payload.payload && typeof payload.payload === 'object') {
+      payload = payload.payload;
+    }
+    const res = applySoapPayloadToReport(payload);
+    if (res.filledCount > 0 && payload.notify !== false) {
+      console.log(`已將 soap.html 內容填入「${res.secTitle}」（${res.filledCount} 個欄位）。`);
+    }
+  }
+
+  // 監聽跨分頁 localStorage 寫入（例如 soap.html 寫入 mso_soap_sync_ 或 mso_soap_send_）
   window.addEventListener('storage', function(e) {
-    if (e.key && (e.key.startsWith('mso_norm_sync_') || /mabc|bot|tvps|dem/i.test(e.key))) {
-      syncNormResultsToActiveReport(true);
+    if (!e || !e.key || !e.newValue) return;
+    if (e.key === 'mso_soap_sync_' || e.key.startsWith('mso_soap_sync_') || e.key.startsWith('mso_soap_send_')) {
+      handleIncomingSoapData(e.newValue);
+    }
+  });
+
+  // 監聽 BroadcastChannel（若 soap.html 透過 BroadcastChannel 廣播）
+  if (typeof BroadcastChannel === 'function') {
+    try {
+      const soapChannel = new BroadcastChannel('mso_soap_channel');
+      soapChannel.onmessage = function(ev) {
+        if (ev && ev.data) {
+          handleIncomingSoapData(ev.data);
+        }
+      };
+    } catch (e) {}
+  }
+
+  // 監聽 window.postMessage（若 soap.html 以 window.opener / iframe 傳送）
+  window.addEventListener('message', function(ev) {
+    const data = ev && ev.data;
+    if (!data || typeof data !== 'object') return;
+    const msgType = String(data.type || '').toUpperCase();
+    if (
+      msgType === 'MSO_SOAP_SEND' ||
+      msgType === 'MSO_SOAP_SYNC' ||
+      msgType === 'SOAP_TO_INDEX' ||
+      data.source === 'soap.html' ||
+      data.soapPayload
+    ) {
+      handleIncomingSoapData(data.soapPayload || data.payload || data);
     }
   });
 
@@ -3423,11 +3532,11 @@
   };
 
   const SICO_CLINICAL = {
-    '前庭本體感覺': '前庭及本體覺調節欠佳，可能影響平衡、姿勢控制、動作協調與情緒安定',
-    '觸覺功能': '觸覺防禦或觸覺尋求影響穿衣、洗手、理髮、進食及群體接觸的接受度',
-    '動作計畫': '動作計劃能力較弱，學習新動作、雙側協調及工具使用時需要更多示範與分解',
-    '眼神接觸及視線追視': '視線追視與眼神接觸較弱，影響視覺搜尋、注意力維持及社交互動',
-    '行為及情緒調節': '注意力與情緒調節較弱，影響課堂參與、衝動控制及挫折耐受'
+    '觸覺功能': '觸覺防禦或尋求影響日常穿衣、洗手、進食及觸碰物品/他人時的適應與調節',
+    '前庭及本體覺': '前庭或本體覺處理欠佳，影響重力安全感、姿勢維持、施力控制及動作穩定度',
+    '動作協調與動作計畫': '動作計劃、雙側協調或精細操作較弱，學習新動作或執行多步驟任務時需更多引導',
+    '視知覺與眼神接觸': '視知覺、視線追視或眼神互動較弱，影響視覺搜尋、空間判斷及視動整合表現',
+    '情緒與行為調節': '專注力、衝動控制或情緒調節較弱，在轉換情境或遇到挑戰時較易分心或出現情緒反應'
   };
 
   function findToolWrap(toolKey, root) {
@@ -4373,29 +4482,235 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxf4u35yp4Rr8GOWkmggjVSXiQ0yh-ETp9stPFxmX9b9XtJC_5IQkV1-hbOp2KjBGjhLw/exec';
+  const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec';
+
+  // ================= Gemini AI 評估結果解釋與臨床分析/推理 =================
+  function collectCaseContextForAi() {
+    const sec = document.querySelector('.doc-section.active') || document;
+    const reportType = (sec.id || '').replace('sec-', '') || 'initial';
+    const reportNames = { initial: '初評報告', followup: '跟進報告', closing: '結案報告', daily: '治療日報' };
+    const role = (document.getElementById('therapistAccountRole') || {}).value || '職業治療';
+
+    const val = (sel) => {
+      const el = sec.querySelector(sel);
+      if (!el) return '';
+      if (el.classList.contains('multi-select-dropdown')) return el.dataset.values || '';
+      if ('value' in el) return (el.value || '').trim();
+      return (el.textContent || '').trim();
+    };
+
+    const observations = [];
+    sec.querySelectorAll('.obs-line').forEach(line => {
+      const lbl = (line.querySelector('.obs-label')?.textContent || '').replace(/[：:]/g, '').trim();
+      const v = (line.querySelector('.obs-val')?.textContent || '').trim();
+      if (lbl && v) observations.push(`${lbl}：${v}`);
+    });
+
+    const chiefInput = sec.querySelector('tr.info-row td[colspan="6"] input.inline-input');
+    const chiefComplaint = chiefInput ? chiefInput.value.trim() : '';
+
+    return {
+      profession: role,
+      reportType: reportNames[reportType] || reportType,
+      name: val('.sync-name'),
+      gender: val('.sync-gender'),
+      age: val('.sync-age'),
+      dob: val('.sync-dob'),
+      evalDate: val('.sync-evaldate'),
+      school: val('.sync-school'),
+      placement: val('.sync-placement'),
+      diagnosis: val('.sync-diag'),
+      medicalHistory: val('.sync-medhist'),
+      specialCondition: val('.sync-cond'),
+      therapyMode: val('.sync-mode'),
+      therapyFrequency: val('.sync-freq'),
+      chiefComplaint: chiefComplaint,
+      clinicalObservations: observations
+    };
+  }
+
+  function collectToolPayloadForAi(toolKey) {
+    const schema = TOOL_SCHEMAS[toolKey];
+    const wrap = findToolWrap(toolKey);
+    if (!schema || !wrap) return null;
+
+    if (schema.kind === 'checklist') {
+      const groups = {};
+      let totalChecked = 0;
+      wrap.querySelectorAll('.sico-group').forEach(group => {
+        const gKey = group.dataset.sicoGroup || '未分類';
+        const items = [];
+        group.querySelectorAll('.chk-item.checked').forEach(chk => {
+          const label = chk.textContent.trim();
+          if (label && label !== '無') {
+            items.push(label);
+            totalChecked++;
+          }
+        });
+        if (items.length) groups[gKey] = items;
+      });
+      return {
+        toolKey: 'SICO',
+        toolTitle: schema.title,
+        kind: 'checklist',
+        totalChecked: totalChecked,
+        checkedByDomain: groups
+      };
+    }
+
+    const { entries } = readToolEntries(toolKey);
+    const filledRows = entries
+      .filter(e => e.raw !== null || e.std !== null || e.pct !== null || (e.desc && e.desc.trim() !== ''))
+      .map(e => ({
+        key: e.key,
+        label: e.label,
+        raw: e.raw,
+        std: e.std,
+        pct: e.pct,
+        desc: e.desc || '',
+        normLevel: e.level ? `${e.level.label}（${e.level.desc}）` : ''
+      }));
+
+    return {
+      toolKey: schema.short,
+      toolTitle: schema.title,
+      family: schema.family,
+      kind: 'table',
+      rows: filledRows
+    };
+  }
+
+  async function generateToolAiAnalysis(toolKey, btnEl) {
+    const schema = TOOL_SCHEMAS[toolKey];
+    const wrap = findToolWrap(toolKey);
+    if (!schema || !wrap) return false;
+
+    if (!toolHasData(wrap)) {
+      alert(`請先在「${schema.title}」填入評估分數或勾選觀察項目，再使用 AI 臨床推理。`);
+      return false;
+    }
+
+    if (!cloudConfigured()) {
+      if (confirm('使用 Gemini AI 需要透過已部署的 Google Apps Script 後端呼叫 API（保護 API Key 不外洩）。要現在開啟後端設定嗎？')) {
+        openBackendSettings();
+      }
+      return false;
+    }
+
+    const resultEl = wrap.querySelector('.ta-text[data-analysis-type="result"]');
+    const clinicalEl = wrap.querySelector('.ta-text[data-analysis-type="clinical"]');
+    if (!resultEl || !clinicalEl) return false;
+
+    if ((resultEl.dataset.auto === '0' || clinicalEl.dataset.auto === '0') &&
+        !confirm(`「${schema.title}」的分析文字已有手動修改，確定要以 Gemini AI 重新覆寫嗎？`)) {
+      return false;
+    }
+
+    const origText = btnEl ? btnEl.textContent : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = '⏳ AI 推理中…';
+    }
+    setToolStatus(wrap, 'loading', 'Gemini 推理中…');
+
+    try {
+      const modelName = (localStorage.getItem('mso_gemini_model') || 'gemini-2.5-flash').trim();
+      const payload = {
+        model: modelName,
+        caseContext: collectCaseContextForAi(),
+        toolData: collectToolPayloadForAi(toolKey)
+      };
+
+      const res = await cloudCall('analyze_tool', payload, 45000);
+      const aiResult = (res.resultText || res.result || '').trim();
+      const aiClinical = (res.clinicalText || res.clinical || '').trim();
+
+      if (!aiResult && !aiClinical) {
+        throw new Error('Gemini AI 回傳內容為空，請稍後再試。');
+      }
+
+      if (aiResult) {
+        resultEl.textContent = aiResult;
+        resultEl.dataset.auto = '1';
+      }
+      if (aiClinical) {
+        clinicalEl.textContent = aiClinical;
+        clinicalEl.dataset.auto = '1';
+      }
+
+      const timeStr = new Date().toLocaleTimeString('zh-HK', { hour12: false });
+      setToolStatus(wrap, 'ai', `✨ AI 已推理 ${timeStr}`);
+      wrap.dataset.updatedAt = new Date().toISOString();
+      syncToolEmptyState(wrap);
+      saveToolSnapshot(toolKey, wrap);
+      scheduleAutosave();
+      return true;
+    } catch (err) {
+      console.error('Gemini AI 分析失敗：', err);
+      setToolStatus(wrap, 'error', 'AI 推理失敗');
+      alert(`「${schema.title}」Gemini AI 推理失敗：\n${err.message || err}\n\n提示：請確認後端 Code.gs 已更新支援 analyze_tool 並設定 GEMINI_API_KEY，或先使用「↻ 規則生成」作為離線備援。`);
+      return false;
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = origText || '✨ AI 臨床推理';
+      }
+    }
+  }
+
+  async function runAllToolsAiAnalysis() {
+    const sec = document.querySelector('.doc-section.active') || document;
+    const wraps = Array.from(sec.querySelectorAll('.tool-section-wrap')).filter(w => toolHasData(w));
+    if (!wraps.length) {
+      alert('目前頁面尚未有已填寫數據或勾選項目的評估工具。');
+      return;
+    }
+    if (!cloudConfigured()) {
+      if (confirm('尚未設定後端 Web App 網址，要現在設定嗎？')) openBackendSettings();
+      return;
+    }
+    let successCount = 0;
+    for (const w of wraps) {
+      const tKey = w.dataset.toolKey;
+      const btn = w.querySelector('.btn-ai');
+      const ok = await generateToolAiAnalysis(tKey, btn);
+      if (ok) successCount++;
+    }
+    if (successCount > 0) {
+      alert(`✅ 已完成 ${successCount} 項評估工具的 Gemini AI 結果解釋與臨床推理！`);
+    }
+  }
+
   const DEFAULT_CLOUD_TOKEN = 'MSO-7f3k9x2a8c1d4e7A';
 
   function getCloudConfig() {
     const savedUrl = (localStorage.getItem('mso_cloud_url') || '').trim();
     const savedToken = (localStorage.getItem('mso_cloud_token') || '').trim();
+    const savedModel = (localStorage.getItem('mso_gemini_model') || '').trim();
     return {
       url: savedUrl || DEFAULT_CLOUD_URL,
-      token: savedToken || DEFAULT_CLOUD_TOKEN
+      token: savedToken || DEFAULT_CLOUD_TOKEN,
+      model: savedModel || 'gemini-2.5-flash'
     };
   }
 
-  function setCloudConfig(url, token) {
+  function setCloudConfig(url, token, model) {
     localStorage.setItem('mso_cloud_url', (url || '').trim() || DEFAULT_CLOUD_URL);
     localStorage.setItem('mso_cloud_token', (token || '').trim() || DEFAULT_CLOUD_TOKEN);
+    if (model !== undefined) {
+      localStorage.setItem('mso_gemini_model', (model || '').trim() || 'gemini-2.5-flash');
+    }
   }
 
   function resetBackendSettingsToDefault() {
     localStorage.removeItem('mso_cloud_url');
     localStorage.removeItem('mso_cloud_token');
+    localStorage.removeItem('mso_gemini_model');
     document.getElementById('cloudUrlInput').value = DEFAULT_CLOUD_URL;
     document.getElementById('cloudTokenInput').value = DEFAULT_CLOUD_TOKEN;
-    document.getElementById('cloudTestResult').textContent = '✅ 已恢復為本專案預設 Web App 網址與 Token。';
+    const mEl = document.getElementById('geminiModelInput');
+    if (mEl) mEl.value = 'gemini-2.5-flash';
+    document.getElementById('cloudTestResult').textContent = '✅ 已恢復為本專案預設 Web App 網址、Token 與 Gemini 模型。';
     updateCloudBadge('ready', '雲端已設定');
   }
 
@@ -4409,27 +4724,50 @@
     if (!cfg.url) throw new Error('尚未設定 Apps Script Web App 網址，請先按「⚙️ 後端」設定。');
     if (!cfg.token) throw new Error('尚未設定後端 Token，請先按「⚙️ 後端」設定。');
 
-    const body = JSON.stringify(Object.assign({ action: action, token: cfg.token, version: APP_VERSION }, payload || {}));
+    const reqObj = Object.assign({ action: action, token: cfg.token, version: APP_VERSION }, payload || {});
+    const body = JSON.stringify(reqObj);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs || 25000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 30000);
     try {
-      const res = await fetch(cfg.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: body,
-        signal: controller.signal,
-        redirect: 'follow'
-      });
+      let res;
+      if (action === 'ping' || action === 'list' || action === 'get') {
+        const u = new URL(cfg.url);
+        u.searchParams.set('action', action);
+        u.searchParams.set('token', cfg.token);
+        if (reqObj.caseId) u.searchParams.set('caseId', reqObj.caseId);
+        u.searchParams.set('_ts', String(Date.now()));
+        res = await fetch(u.toString(), {
+          method: 'GET',
+          signal: controller.signal,
+          redirect: 'follow',
+          credentials: 'omit'
+        });
+      } else {
+        res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: body,
+          signal: controller.signal,
+          redirect: 'follow',
+          credentials: 'omit'
+        });
+      }
       if (!res.ok) throw new Error('後端 HTTP 錯誤：' + res.status);
       const text = await res.text();
       let json;
       try { json = JSON.parse(text); } catch (e) {
-        throw new Error('後端回應不是 JSON（請確認部署權限為「任何人」）：' + text.slice(0, 160));
+        if (/accounts\.google\.com|ServiceLogin|Sign in/i.test(text)) {
+          throw new Error('Google Apps Script 要求登入驗證（請確認部署時「誰可以存取」設為「任何人」，並按「管理部署 → 編輯 → 新版本」重新部署）。');
+        }
+        throw new Error('後端回應不是 JSON（請確認部署權限為「任何人」並建立新版本）：' + text.replace(/<[^>]+>/g, ' ').trim().slice(0, 140));
       }
       if (!json.ok) throw new Error(json.error || '後端回傳失敗');
       return json;
     } catch (e) {
       if (e.name === 'AbortError') throw new Error('後端連線逾時，請檢查網絡或 Web App 網址。');
+      if (e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(e.message || '')) {
+        throw new Error('瀏覽器無法連線至 Google Apps Script（CORS / 權限阻擋）。\n請依序確認：\n1. Apps Script 編輯器上方「函式選單」先手動執行一次 setupSheets() 並完成 Google 授權；\n2. 點擊「部署 → 管理部署 → 編輯」→ 版本選擇「新版本」→ 執行身分「我」、誰可以存取「任何人」；\n3. 勿使用無痕視窗阻擋第三方 Cookie，或先在新分頁開啟 /exec 網址確認顯示 {"ok":true}。');
+      }
       throw e;
     } finally {
       clearTimeout(timer);
@@ -4440,6 +4778,8 @@
     const cfg = getCloudConfig();
     document.getElementById('cloudUrlInput').value = cfg.url;
     document.getElementById('cloudTokenInput').value = cfg.token;
+    const mEl = document.getElementById('geminiModelInput');
+    if (mEl) mEl.value = cfg.model || 'gemini-2.5-flash';
     document.getElementById('cloudTestResult').textContent = '';
     document.getElementById('backendModalMask').classList.add('open');
     document.body.classList.add('modal-open');
@@ -4457,10 +4797,11 @@
   function saveBackendSettings() {
     const url = document.getElementById('cloudUrlInput').value.trim();
     const token = document.getElementById('cloudTokenInput').value.trim();
+    const model = (document.getElementById('geminiModelInput')?.value || 'gemini-2.5-flash').trim();
     if (url && !/^https:\/\/script\.google\.com\/macros\/s\//.test(url)) {
       if (!confirm('網址不是以 https://script.google.com/macros/s/ 開頭，仍要儲存嗎？')) return;
     }
-    setCloudConfig(url, token);
+    setCloudConfig(url, token, model);
     document.getElementById('cloudTestResult').textContent = '✅ 已儲存於本機瀏覽器。';
     updateCloudBadge(url && token ? 'ready' : 'local', url && token ? '雲端已設定' : '僅本機');
   }
@@ -4652,7 +4993,6 @@
     if (e.key !== 'Escape') return;
     if (document.getElementById('manualModalMask').classList.contains('open')) { closeManualPasteModal(); return; }
     if (document.getElementById('backendModalMask').classList.contains('open')) { closeBackendSettings(); return; }
-    if (document.getElementById('otsunModalMask') && document.getElementById('otsunModalMask').classList.contains('open')) { closeOtsunModal(); return; }
     if (document.getElementById('cloudModalMask').classList.contains('open')) { closeCloudCases(); return; }
     if (document.getElementById('toolModalMask').classList.contains('open')) { closeToolModal(); }
   });
@@ -5281,361 +5621,570 @@
   }
 
 
-  // ================= OTSun 臨床病歷與目標庫查詢與一鍵帶入模組 =================
-  let otsunCacheRows = null; // 儲存 [l1, l2, l3, content] 陣列
-  let otsunCurrentFiltered = [];
-  const OTSUN_LOCAL_CACHE_KEY = 'mso_otsun_db_cache_v1';
+  // ================= SOAP.html 後端資料庫與多選填寫引擎 =================
+  let SOAP_DB = {
 
-  function getDefaultOtsunSlotForActiveTab() {
-    const activeSec = document.querySelector('.doc-section.active');
-    const id = activeSec ? activeSec.id : 'sec-initial';
-    if (id === 'sec-followup') return 'followup:goal';
-    if (id === 'sec-closing') return 'closing:summary';
-    if (id === 'sec-daily') return 'daily:active';
-    return 'initial:goal';
-  }
+"評估工具": {
 
-  function openOtsunModal(preferredSlot) {
-    if (!cloudConfigured()) {
-      if (confirm('尚未設定雲端後端，無法讀取 Google Sheets「OTSun」目標庫。要現在設定嗎？')) {
-        openBackendSettings();
+"標準化發展與動作評估": [
+
+"【BOT-2】布魯寧斯-歐西瑞斯基動作精練度測驗第二版，評估精細動作控制、手部協調、身體協調及力量敏捷度。",
+
+"【PDMS-2】皮巴迪動作發展量表第二版，評估0-5歲幼童粗大動作（反射、姿勢、移動、物體操作）與精細動作（抓握、視覺動作整合）。"
+
+]
+
+},
+
+"家居訓練與建議": {
+
+"家居訓練": {
+
+"精細動作：黏土與手部訓練": [
+
+"【做披薩遊戲】讓孩子用手掌底根部用力將黏土壓平當餅皮，再用指尖捏極小的黏土碎屑當作起司撒在上面。",
+
+"【包水餃/湯圓】練習把小塊黏土放在掌心搓圓，再用雙手食指與拇指捏合邊緣，訓練指尖精細對掌。"
+
+],
+
+"後設認知：自我監察與規劃": [
+
+"【少給答案多提問】孩子遇到困難(如積木倒了)時，忍住直接幫忙的衝動，改問：「你覺得剛剛哪裡沒放穩？可以怎麼試試看？」",
+
+"【困難度紅綠燈】每天寫功課前，請孩子把作業分成綠燈(我自己會)、黃燈(有點難但可以試)、紅燈(需要大人教)，練習評估任務難度。"
+
+]
+
+},
+
+"老師建議": {
+
+"精細動作：課堂黏土與操作策略": [
+
+"【字母與筆畫建構】在學習新字母或注音時，請學童用黏土搓成長條，沿著字卡上的字形輪廓排出來，加深肌肉記憶。",
+
+"【垂直面書寫準備】請學童將黏土壓在牆壁或黑板上進行捏塑，這能強迫手腕向上伸展(Extension)，是建立正確握筆角度的關鍵姿勢。"
+
+],
+
+"後設認知：課堂認知鷹架與管理": [
+
+"【教學大聲思考(Think-Aloud)】老師在黑板示範解數學應用題或閱讀理解時，邊寫邊說出大腦的思考過程：「看到『總共』這個詞，代表我要用加法...」。",
+
+"【自我監控檢核表(Checklist)】在作文紙或數學學習單下方印製簡易檢核框(如：[ ]寫名字 [ ]檢查標點符號 [ ]字體工整)，交卷前必須逐一打勾。"
+
+]
+
+}
+
+},
+
+"精細動作": { "掌內操作與指尖指力": ["【前三指捏取】能使用前三指(拇、食、中指)獨立捏取一小塊黏土或小珠子，不使用無名指與小指代償，連續10次達標。"] },
+
+"粗大動作": { "核心肌力與姿勢穩定": ["【俯臥伸展(Prone Extension)】能在俯臥姿勢下雙手雙腳離地維持「超人姿勢」達20秒，展現足夠的背部伸展肌耐力（連續3節）。"] },
+
+"認知": { "注意力與基本概念": ["【多屬性分類】能根據顏色、形狀及大小三個維度將20張混合圖卡進行有系統分類，準確率達90%（連續3節）。"] },
+
+"執行功能": { "一、反應抑制（Response Inhibition）": ["【反應抑制】在「神射手」拍豆袋遊戲中，能抑制對非指定顏色的反應，只拍打指定顏色豆袋，在 10 次拋接中準確率達 80% 以上（連續 3 節）。"] },
+
+"社交": { "社交互動與輪流等待": ["【眼神接觸與打招呼】進入治療室及離開時，能主動面向治療師保持2秒眼神接觸並說出適當問候語，5次中成功4次（連續3節）。"] },
+
+"感覺統合": { "前庭覺與本體覺調節": ["【前庭刺激適應】在治療師控制速度的鞦韆或滑板活動中，能維持頭部與軀幹姿勢穩定達5分鐘，無頭暈噁心或過度尋求衝動（連續3節）。"] },
+
+"視知覺": { "基礎視覺區辨與恆常": ["【視覺區辨(Visual Discrimination)】在「找不同」工作紙中，能於2分鐘內準確圈出兩張相似圖片中的8處細微差異，準確率達85%（連續3節）。"] },
+
+"視覺運動整合": { "圖形仿畫與運筆控制": ["【基礎幾何圖形仿畫】能不使用尺規，獨立仿畫交叉線、正方形、三角形及斜線，線條閉合且角度誤差小於15度，準確率達85%（連續3節）。"] },
+
+"視覺信息處理": { "視覺搜尋與掃描策略": ["【系統化視覺掃描】在密集符號搜尋任務（如劃消測驗）中，能運用「由左至右、由上至下」的系統掃描策略，遺漏率低於10%（連續3節）。"] }
+
+};
+
+  // 若 sessionStorage 已有 goalsDB，則同步合併
+  try {
+    const rawSess = sessionStorage.getItem("ot_system_auth_session_v1");
+    if (rawSess) {
+      const sessObj = JSON.parse(rawSess);
+      if (sessObj && sessObj.goalsDB && Object.keys(sessObj.goalsDB).length > 0) {
+        SOAP_DB = sessObj.goalsDB;
       }
-      return;
     }
-    const slotSelect = document.getElementById('otsunTargetSlot');
-    if (slotSelect) {
-      slotSelect.value = preferredSlot || getDefaultOtsunSlotForActiveTab();
-    }
-    document.getElementById('otsunModalMask').classList.add('open');
-    document.body.classList.add('modal-open');
+  } catch (e) {}
 
-    if (otsunCacheRows && otsunCacheRows.length) {
-      populateOtsunL1Options();
-      renderOtsunFilteredRows();
-    } else {
-      // 先嘗試讀取本機快取（24小時內有效），若無則向後端請求 get_otsun
-      const cached = loadOtsunFromLocalCache();
-      if (cached && cached.length) {
-        otsunCacheRows = cached;
-        document.getElementById('otsunModalStats').textContent = `已載入本機快取（共 ${otsunCacheRows.length} 筆目標與建議）`;
-        populateOtsunL1Options();
-        renderOtsunFilteredRows();
-      } else {
-        reloadOtsunDatabase(false);
-      }
-    }
-  }
+  const PROBLEM_MULTI_OPTIONS = [
+    { group: "精細動作與手部操作", items: [
+      "精細動作協調與掌內操作能力較弱，影響扣鈕扣、拉拉鍊、摺紙及小物件操作",
+      "前三指捏取指力與指尖分離動作不足，握筆姿勢不穩且運筆控制欠佳",
+      "雙側手部動作分工與協調困難，剪貼、穿珠及扭開瓶蓋需較多提示",
+      "書寫耐力不足與字體大小/間距控制不均，影響課堂抄寫與作業完成速度"
+    ]},
+    { group: "粗大動作與姿勢控制", items: [
+      "核心肌群穩定度與姿勢耐力不足，久坐時易出現趴桌、晃動或疲勞",
+      "動態平衡與身體協調能力較弱，跑跳、單腳站立及跨越障礙物時較易失衡",
+      "球類協調與眼手/眼腳配合欠佳，拋接球、踢球及拍打動作準確度偏低"
+    ]},
+    { group: "感覺統合與情緒行為調節", items: [
+      "觸覺敏感/防禦或尋求，對特定質地、弄髒雙手或身體接觸反應較大",
+      "前庭覺與本體覺調節欠佳，施力控制不準（如寫字/關門/拍打過重）或尋求過度晃動",
+      "專注力維持時間較短、易受環境干擾，衝動控制與等待輪流能力有待提升",
+      "面對轉換活動、挫折或陌生情境時情緒波動較大，自我監察與問題解決策略較弱"
+    ]},
+    { group: "視知覺與視動整合", items: [
+      "視覺區辨、視覺搜尋或圖形背景辨識較弱，找不同、拼圖及閱讀跳行較常見",
+      "視動整合能力不足，仿畫幾何圖形、空間排列與抄寫黑板/課本內容較吃力"
+    ]},
+    { group: "社交互動與日常生活自理", items: [
+      "眼神接觸、主動打招呼及同儕互動輪流技巧仍需引導與情境練習",
+      "進食、穿脫衣鞋及整理個人物品等日常自理步驟安排與獨立性有待加強"
+    ]}
+  ];
 
-  function closeOtsunModal() {
-    const mask = document.getElementById('otsunModalMask');
-    if (mask) mask.classList.remove('open');
-    if (!document.getElementById('toolModalMask').classList.contains('open') &&
-        !document.getElementById('manualModalMask').classList.contains('open') &&
-        !document.getElementById('backendModalMask').classList.contains('open') &&
-        !document.getElementById('cloudModalMask').classList.contains('open')) {
-      document.body.classList.remove('modal-open');
-    }
-  }
+  const INTERVENTION_MULTI_OPTIONS = [
+    { group: "精細動作與書寫準備訓練", items: [
+      "【黏土與指尖操作】運用揉、搓、捏、壓及前三指對掌遊戲強化指力與掌內操作",
+      "【雙側手部協調】安排穿珠、串繩、撕貼、剪刀剪線及固定紙張與操作物訓練",
+      "【握筆與運筆練習】透過垂直面作業、迷宮、圖形仿畫及控筆活動改善握筆與運筆控制"
+    ]},
+    { group: "粗大動作與核心穩定訓練", items: [
+      "【核心與姿勢穩定】進行俯臥伸展、四點跪姿平衡、推拉與阻力活動提升軀幹穩定度",
+      "【平衡與球類協調】設計平衡木/軟墊走步、單腳平衡、拋接球與踢球遊戲增進協調"
+    ]},
+    { group: "感覺統合與執行功能訓練", items: [
+      "【前庭本體覺調節】結合鞦韆、滑板、重量搬運與深壓活動協助感覺調節與施力控制",
+      "【注意力與執行功能】透過分組分類、顏色/規則抑制遊戲、視覺搜尋及自我檢核策略訓練"
+    ]},
+    { group: "視覺感知與視動整合訓練", items: [
+      "【視知覺與視動整合】安排找不同、拼圖、空間建構與圖形仿畫訓練提升視覺處理效率"
+    ]},
+    { group: "社交與生活自理訓練", items: [
+      "【社交與自理介入】融入輪流等待、眼神接觸互動遊戲及穿衣、整理書包等生活自理演練"
+    ]}
+  ];
 
-  function loadOtsunFromLocalCache() {
-    try {
-      const raw = localStorage.getItem(OTSUN_LOCAL_CACHE_KEY);
-      if (!raw) return null;
-      const obj = JSON.parse(raw);
-      if (!obj || !Array.isArray(obj.rows) || !obj.rows.length) return null;
-      // 快取有效期 24 小時
-      if (Date.now() - (obj.ts || 0) > 24 * 60 * 60 * 1000) return null;
-      return obj.rows;
-    } catch (e) {
-      return null;
-    }
-  }
+  let currentSubTabByReport = {
+    initial: "overview",
+    followup: "overview",
+    closing: "overview"
+  };
 
-  function saveOtsunToLocalCache(rows) {
-    try {
-      localStorage.setItem(OTSUN_LOCAL_CACHE_KEY, JSON.stringify({
-        ts: Date.now(),
-        rows: rows
-      }));
-    } catch (e) {
-      // 忽略 localStorage 容量限制
-    }
-  }
+  let activeSoapModalCtx = null;
 
-  async function reloadOtsunDatabase(forceRefresh) {
-    const container = document.getElementById('otsunResultsContainer');
-    const statsEl = document.getElementById('otsunModalStats');
-    if (forceRefresh) {
-      localStorage.removeItem(OTSUN_LOCAL_CACHE_KEY);
-    }
-    container.innerHTML = '<div class="cloud-empty">⏳ 正在從 Google Sheets「OTSun」分頁載入目標庫資料…</div>';
-    statsEl.textContent = '連線讀取中…';
-
-    try {
-      const res = await cloudCall('get_otsun', { format: 'compact' }, 30000);
-      let rows = [];
-      if (Array.isArray(res.rows)) {
-        rows = res.rows;
-      } else if (Array.isArray(res.items)) {
-        rows = res.items.map(it => [it.level1 || '', it.level2 || '', it.level3 || '', it.content || '']);
-      }
-      otsunCacheRows = rows;
-      saveOtsunToLocalCache(rows);
-      statsEl.textContent = `已連線 Google Sheets「OTSun」分頁（共 ${rows.length} 筆目標與訓練建議）`;
-      populateOtsunL1Options();
-      renderOtsunFilteredRows();
-    } catch (err) {
-      container.innerHTML = `<div class="cloud-empty" style="color:#b91c1c;">
-        ❌ 載入 OTSun 目標庫失敗：${escapeHtml(err.message)}<br><br>
-        <span style="font-size:12px;color:#475569;">請確認 Apps Script 已更新為整合 OTSun 版，且試算表中存在「OTSun」工作表。</span>
-      </div>`;
-      statsEl.textContent = '載入失敗';
-    }
-  }
-
-  function populateOtsunL1Options() {
-    const l1Sel = document.getElementById('otsunFilterL1');
-    const prevL1 = l1Sel.value;
-    const set1 = new Set();
-    (otsunCacheRows || []).forEach(r => { if (r[0]) set1.add(r[0]); });
-
-    l1Sel.innerHTML = '<option value="">全部第一層大類 (' + set1.size + '類)</option>' +
-      Array.from(set1).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-    if (prevL1 && set1.has(prevL1)) l1Sel.value = prevL1;
-
-    populateOtsunL2Options();
-  }
-
-  function populateOtsunL2Options() {
-    const l1Val = document.getElementById('otsunFilterL1').value;
-    const l2Sel = document.getElementById('otsunFilterL2');
-    const prevL2 = l2Sel.value;
-    const set2 = new Set();
-    let hasEmptyL2 = false;
-
-    (otsunCacheRows || []).forEach(r => {
-      if (l1Val && r[0] !== l1Val) return;
-      if (r[1]) set2.add(r[1]);
-      else hasEmptyL2 = true;
-    });
-
-    let opts = '<option value="">全部第二層目標/項目</option>';
-    if (hasEmptyL2 && l1Val) {
-      opts += '<option value="__EMPTY__">（直接建議 / 無子分類）</option>';
-    }
-    opts += Array.from(set2).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-    l2Sel.innerHTML = opts;
-    if (prevL2 && (set2.has(prevL2) || prevL2 === '__EMPTY__')) l2Sel.value = prevL2;
-
-    populateOtsunL3Options();
-  }
-
-  function populateOtsunL3Options() {
-    const l1Val = document.getElementById('otsunFilterL1').value;
-    const l2Val = document.getElementById('otsunFilterL2').value;
-    const l3Sel = document.getElementById('otsunFilterL3');
-    const prevL3 = l3Sel.value;
-    const set3 = new Set();
-
-    (otsunCacheRows || []).forEach(r => {
-      if (l1Val && r[0] !== l1Val) return;
-      if (l2Val === '__EMPTY__' && r[1] !== '') return;
-      if (l2Val && l2Val !== '__EMPTY__' && r[1] !== l2Val) return;
-      if (r[2]) set3.add(r[2]);
-    });
-
-    l3Sel.innerHTML = '<option value="">全部第三層細項</option>' +
-      Array.from(set3).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-    if (prevL3 && set3.has(prevL3)) l3Sel.value = prevL3;
-  }
-
-  function onOtsunL1Change() {
-    populateOtsunL2Options();
-    renderOtsunFilteredRows();
-  }
-
-  function onOtsunL2Change() {
-    populateOtsunL3Options();
-    renderOtsunFilteredRows();
-  }
-
-  function resetOtsunFilters() {
-    document.getElementById('otsunFilterL1').value = '';
-    document.getElementById('otsunSearchKeyword').value = '';
-    populateOtsunL2Options();
-    renderOtsunFilteredRows();
-  }
-
-  function renderOtsunFilteredRows() {
-    const container = document.getElementById('otsunResultsContainer');
-    const footerCount = document.getElementById('otsunFooterCount');
-    const rows = otsunCacheRows || [];
-
-    const l1Val = document.getElementById('otsunFilterL1').value;
-    const l2Val = document.getElementById('otsunFilterL2').value;
-    const l3Val = document.getElementById('otsunFilterL3').value;
-    const kw = (document.getElementById('otsunSearchKeyword').value || '').trim().toLowerCase();
-
-    const filtered = rows.filter(r => {
-      if (l1Val && r[0] !== l1Val) return false;
-      if (l2Val === '__EMPTY__' && r[1] !== '') return false;
-      if (l2Val && l2Val !== '__EMPTY__' && r[1] !== l2Val) return false;
-      if (l3Val && r[2] !== l3Val) return false;
-      if (kw) {
-        const hay = (r[0] + ' ' + r[1] + ' ' + r[2] + ' ' + r[3]).toLowerCase();
-        if (!hay.includes(kw)) return false;
-      }
-      return true;
-    });
-
-    otsunCurrentFiltered = filtered;
-    const maxDisplay = 200;
-    const sliced = filtered.slice(0, maxDisplay);
-
-    footerCount.textContent = filtered.length > maxDisplay
-      ? `符合共 ${filtered.length} 筆（目前顯示前 ${maxDisplay} 筆，請縮小分類或輸入關鍵字精準檢索）`
-      : `顯示 ${filtered.length} 筆資料（總庫共 ${rows.length} 筆）`;
-
-    if (!sliced.length) {
-      container.innerHTML = '<div class="cloud-empty">找不到符合條件的目標或訓練建議，請嘗試更換關鍵字或清除篩選條件。</div>';
-      return;
-    }
-
-    container.innerHTML = `
-      <table class="otsun-table">
-        <thead>
-          <tr>
-            <th style="width:130px;">第一層大類</th>
-            <th style="width:155px;">第二層目標/項目</th>
-            <th style="width:140px;">第三層細項</th>
-            <th>目標／訓練項目／建議內文</th>
-            <th style="width:96px;text-align:center;">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${sliced.map((r, idx) => `
-            <tr>
-              <td>${r[0] ? `<span class="otsun-tag l1">${escapeHtml(r[0])}</span>` : ''}</td>
-              <td>${r[1] ? `<span class="otsun-tag l2">${escapeHtml(r[1])}</span>` : '<span style="color:#94a3b8;font-size:11.5px;">—</span>'}</td>
-              <td>${r[2] ? `<span class="otsun-tag l3">${escapeHtml(r[2])}</span>` : '<span style="color:#94a3b8;font-size:11.5px;">—</span>'}</td>
-              <td>${escapeHtml(r[3])}</td>
-              <td style="text-align:center;">
-                <button type="button" class="otsun-insert-btn" onclick="insertOtsunRowByIndex(${idx}, this)">➕ 一鍵帶入</button>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
+  function ensureSoapBrowserModal() {
+    if (document.getElementById("soapBrowserModalMask")) return;
+    const mask = document.createElement("div");
+    mask.id = "soapBrowserModalMask";
+    mask.className = "modal-mask no-print";
+    mask.innerHTML = `
+      <div class="modal-panel" style="width:min(860px,96vw);height:min(82vh,760px);">
+        <div class="modal-head">
+          <div>
+            <span class="modal-title" id="soapBrowserTitle">📚 SOAP 臨床病歷與目標庫</span>
+            <span class="modal-sub" id="soapBrowserSub">勾選目標或建議後可直接插入報告欄位</span>
+          </div>
+          <button type="button" class="tm-btn ghost" onclick="closeSoapBrowserModal()">✕ 關閉</button>
+        </div>
+        <div style="padding:10px 14px;background:#f0f9ff;border-bottom:1px solid #cbd5e1;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="soapModalL1" onchange="onSoapModalL1Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+          <select id="soapModalL2" onchange="onSoapModalL2Change()" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+          <select id="soapModalL3" onchange="renderSoapModalItems()" style="grid-column:span 2;padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:13px;background:#fff;"></select>
+        </div>
+        <div id="soapModalList" style="flex:1;overflow-y:auto;padding:12px 14px;background:#ffffff;"></div>
+        <div class="modal-foot">
+          <span id="soapModalCountHint">已選 0 項</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="tm-btn" onclick="clearSoapModalChecks()">清除勾選</button>
+            <button type="button" class="tm-btn primary" onclick="insertCheckedSoapItems()">✅ 插入至報告欄位</button>
+          </div>
+        </div>
+      </div>
     `;
+    document.body.appendChild(mask);
   }
 
-  function formatOtsunText(row, fmtMode, existingText) {
-    const l1 = (row[0] || '').trim();
-    const l2 = (row[1] || '').trim();
-    const l3 = (row[2] || '').trim();
-    const content = (row[3] || '').trim();
-    if (!content) return '';
+  function openSoapBrowserModal(btnEl, targetType, preferredL1) {
+    ensureSoapBrowserModal();
+    const td = btnEl.closest("td");
+    const area = td ? td.querySelector(".editable-area") : null;
+    if (!area) return;
 
-    if (fmtMode === 'with-path') {
-      const pathParts = [l1, l2, l3].filter(Boolean);
-      return pathParts.length ? `【${pathParts.join('／')}】${content}` : content;
+    activeSoapModalCtx = { area: area, targetType: targetType, selectedSet: new Set() };
+    const titleEl = document.getElementById("soapBrowserTitle");
+    if (targetType === "goal") {
+      titleEl.textContent = "🎯 挑選新學年目標 / 治療目標（SOAP 目標庫）";
+    } else if (targetType === "advice") {
+      titleEl.textContent = "💡 挑選建議 / 總結（SOAP 家居訓練與老師建議庫）";
+    } else {
+      titleEl.textContent = "📚 挑選 SOAP 目標庫內容";
     }
-    if (fmtMode === 'numbered') {
-      const lines = (existingText || '').split(/
-?
-/).map(s => s.trim()).filter(Boolean);
-      const nextNum = lines.length + 1;
-      const cleanContent = content.replace(/^\d+[\.、\)]\s*/, '');
-      return `${nextNum}. ${cleanContent}`;
-    }
-    return content;
+
+    const l1Sel = document.getElementById("soapModalL1");
+    l1Sel.innerHTML = "";
+    Object.keys(SOAP_DB).forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      if (preferredL1 && SOAP_DB[preferredL1] && cat === preferredL1) opt.selected = true;
+      l1Sel.appendChild(opt);
+    });
+
+    onSoapModalL1Change();
+    document.getElementById("soapBrowserModalMask").classList.add("open");
+    document.body.classList.add("modal-open");
   }
 
-  function resolveOtsunTargetElement(slotKey) {
-    if (slotKey === 'daily:active') {
-      // 尋找目前日報分頁中第一個可編輯訓練內容欄
-      const dailySec = document.getElementById('sec-daily');
-      if (dailySec) {
-        const areas = dailySec.querySelectorAll('.editable-area');
-        if (areas.length) return { el: areas[0], tabId: 'daily' };
-      }
-      return null;
+  function closeSoapBrowserModal() {
+    const mask = document.getElementById("soapBrowserModalMask");
+    if (mask) mask.classList.remove("open");
+    if (!document.querySelector(".modal-mask.open")) {
+      document.body.classList.remove("modal-open");
     }
-
-    const tabId = slotKey.split(':')[0];
-    const sec = document.getElementById('sec-' + tabId);
-    if (!sec) return null;
-    const targetEl = sec.querySelector(`.editable-area[data-otsun-slot="${slotKey}"]`);
-    return targetEl ? { el: targetEl, tabId: tabId } : null;
+    activeSoapModalCtx = null;
   }
 
-  function appendOtsunRowToTarget(row, slotKey, fmtMode) {
-    const resolved = resolveOtsunTargetElement(slotKey);
-    if (!resolved || !resolved.el) {
-      alert('找不到對應的報告輸入欄位，請確認報告區塊是否正常載入。');
-      return false;
-    }
-
-    const el = resolved.el;
-    const currentText = (el.innerText || '').trim();
-    const lineToAdd = formatOtsunText(row, fmtMode, currentText);
-    if (!lineToAdd) return false;
-
-    const updatedText = currentText ? (currentText + '
-' + lineToAdd) : lineToAdd;
-    el.innerText = updatedText;
-
-    // 自動切換到目標報告分頁，方便治療師即時預覽與微調
-    const activeSec = document.querySelector('.doc-section.active');
-    if (!activeSec || activeSec.id !== 'sec-' + resolved.tabId) {
-      const tabBtn = document.querySelector(`.tab-btn[onclick*="'${resolved.tabId}'"]`);
-      if (tabBtn) switchTab(resolved.tabId, tabBtn);
-    }
-
-    if (typeof scheduleAutosave === 'function') scheduleAutosave();
-    if (typeof fitAllPagesToScreen === 'function') fitAllPagesToScreen();
-    return true;
-  }
-
-  function insertOtsunRowByIndex(idx, btnEl) {
-    const row = otsunCurrentFiltered[idx];
-    if (!row) return;
-    const slotKey = document.getElementById('otsunTargetSlot').value;
-    const fmtMode = document.getElementById('otsunInsertFormat').value;
-
-    const ok = appendOtsunRowToTarget(row, slotKey, fmtMode);
-    if (ok && btnEl) {
-      const orig = btnEl.textContent;
-      btnEl.textContent = '✓ 已帶入';
-      btnEl.classList.add('inserted');
-      setTimeout(() => {
-        btnEl.textContent = orig;
-        btnEl.classList.remove('inserted');
-      }, 1200);
+  function onSoapModalL1Change() {
+    const l1 = document.getElementById("soapModalL1").value;
+    const l2Sel = document.getElementById("soapModalL2");
+    const l1Data = SOAP_DB[l1] || {};
+    const firstVal = Object.values(l1Data)[0];
+    if (firstVal && !Array.isArray(firstVal) && typeof firstVal === "object") {
+      l2Sel.disabled = false;
+      l2Sel.innerHTML = "";
+      Object.keys(l1Data).forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = k;
+        l2Sel.appendChild(opt);
+      });
+      onSoapModalL2Change();
+    } else {
+      l2Sel.disabled = true;
+      l2Sel.innerHTML = `<option value="">（此分類無第二層對象）</option>`;
+      populateSoapModalL3(l1Data, l1);
     }
   }
 
-  function insertAllVisibleOtsunRows() {
-    if (!otsunCurrentFiltered || !otsunCurrentFiltered.length) {
-      alert('目前沒有可帶入的篩選結果。');
+  function onSoapModalL2Change() {
+    const l1 = document.getElementById("soapModalL1").value;
+    const l2 = document.getElementById("soapModalL2").value;
+    populateSoapModalL3((SOAP_DB[l1] && SOAP_DB[l1][l2]) || {}, `${l1} - ${l2}`);
+  }
+
+  function populateSoapModalL3(dataObj, prefix) {
+    const l3Sel = document.getElementById("soapModalL3");
+    l3Sel.innerHTML = "";
+    const keys = Object.keys(dataObj);
+    const optAll = document.createElement("option");
+    optAll.value = "";
+    optAll.textContent = `全部細項 (${prefix} - 共${keys.length}類)`;
+    l3Sel.appendChild(optAll);
+    keys.forEach(k => {
+      const opt = document.createElement("option");
+      opt.value = k;
+      opt.textContent = k;
+      l3Sel.appendChild(opt);
+    });
+    renderSoapModalItems();
+  }
+
+  function renderSoapModalItems() {
+    if (!activeSoapModalCtx) return;
+    const l1 = document.getElementById("soapModalL1").value;
+    const l2 = document.getElementById("soapModalL2").value;
+    const l3 = document.getElementById("soapModalL3").value;
+    const listBox = document.getElementById("soapModalList");
+    listBox.innerHTML = "";
+
+    const l1Data = SOAP_DB[l1] || {};
+    const firstVal = Object.values(l1Data)[0];
+    const isThreeLayer = firstVal && !Array.isArray(firstVal) && typeof firstVal === "object";
+    const targetData = isThreeLayer ? (l1Data[l2] || {}) : l1Data;
+    const comps = l3 ? [l3] : Object.keys(targetData);
+
+    let count = 0;
+    comps.forEach(comp => {
+      const arr = targetData[comp] || [];
+      if (!arr.length) return;
+      const h = document.createElement("div");
+      h.style.cssText = "font-weight:700;font-size:13px;color:#0369a1;margin:10px 0 6px;padding-bottom:3px;border-bottom:1px solid #e2e8f0;";
+      h.textContent = `📌 ${comp} (${arr.length}項)`;
+      listBox.appendChild(h);
+
+      arr.forEach(txt => {
+        count++;
+        const lbl = document.createElement("label");
+        lbl.style.cssText = "display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;cursor:pointer;font-size:13px;line-height:1.45;";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = activeSoapModalCtx.selectedSet.has(txt);
+        cb.style.cssText = "margin-top:3px;width:15px;height:15px;accent-color:#b91c1c;";
+        cb.onchange = () => {
+          if (cb.checked) activeSoapModalCtx.selectedSet.add(txt);
+          else activeSoapModalCtx.selectedSet.delete(txt);
+          updateSoapModalCount();
+        };
+        const span = document.createElement("span");
+        span.textContent = txt;
+        lbl.appendChild(cb);
+        lbl.appendChild(span);
+        listBox.appendChild(lbl);
+      });
+    });
+
+    if (count === 0) {
+      listBox.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:24px;">此分類目前無可用項目。</div>`;
+    }
+    updateSoapModalCount();
+  }
+
+  function updateSoapModalCount() {
+    const hint = document.getElementById("soapModalCountHint");
+    if (hint && activeSoapModalCtx) {
+      hint.textContent = `已選 ${activeSoapModalCtx.selectedSet.size} 項`;
+    }
+  }
+
+  function clearSoapModalChecks() {
+    if (!activeSoapModalCtx) return;
+    activeSoapModalCtx.selectedSet.clear();
+    renderSoapModalItems();
+  }
+
+  function insertCheckedSoapItems() {
+    if (!activeSoapModalCtx) return;
+    const items = Array.from(activeSoapModalCtx.selectedSet);
+    if (!items.length) {
+      alert("請先勾選至少一項目標或建議內容。");
       return;
     }
-    const batch = otsunCurrentFiltered.slice(0, 15);
-    const slotSelect = document.getElementById('otsunTargetSlot');
-    const slotLabel = slotSelect.options[slotSelect.selectedIndex].textContent;
-    if (!confirm(`確定要將目前篩選結果的前 ${batch.length} 筆資料一併帶入【${slotLabel}】嗎？`)) return;
+    const area = activeSoapModalCtx.area;
+    const current = (area.innerText || "").trim();
+    const formatted = items.map((item, idx) => `${idx + 1}. ${item}`).join("\n");
+    area.textContent = current ? `${current}\n${formatted}` : formatted;
+    closeSoapBrowserModal();
+    scheduleAutosave();
+  }
 
-    const slotKey = slotSelect.value;
-    const fmtMode = document.getElementById('otsunInsertFormat').value;
-    let count = 0;
-    batch.forEach(r => {
-      if (appendOtsunRowToTarget(r, slotKey, fmtMode)) count++;
+  function onMultiOptionCheckboxChange(cbEl) {
+    const dropdown = cbEl.closest(".multi-select-dropdown");
+    const td = cbEl.closest("td");
+    const area = td ? td.querySelector(".editable-area") : null;
+    const chipsBox = td ? td.querySelector(".soap-selected-chips") : null;
+    if (!dropdown || !area) return;
+
+    const checkedVals = Array.from(dropdown.querySelectorAll("input[type='checkbox']:checked")).map(c => c.value);
+    dropdown.dataset.values = JSON.stringify(checkedVals);
+
+    if (chipsBox) {
+      chipsBox.innerHTML = checkedVals.length
+        ? checkedVals.map(v => `<span class="soap-chip">✓ ${escapeHtml(v.slice(0, 14))}${v.length > 14 ? "…" : ""}</span>`).join("")
+        : "";
+    }
+
+    const formatted = checkedVals.map((item, idx) => `${idx + 1}. ${item}`).join("\n");
+    area.textContent = formatted;
+    scheduleAutosave();
+  }
+
+  function injectSoapEnhancementsIntoReports() {
+    const configs = [
+      {
+        secId: "sec-initial",
+        mappings: [
+          { header: "主要問題", kind: "problem", defaultL1: "精細動作" },
+          { header: "學年目標", kind: "goal", defaultL1: "精細動作" },
+          { header: "治療/訓練項目", kind: "intervention", defaultL1: "精細動作" },
+          { header: "建議/總結", kind: "advice", defaultL1: "家居訓練與建議" }
+        ]
+      },
+      {
+        secId: "sec-followup",
+        mappings: [
+          { header: "現在的主要問題", kind: "problem", defaultL1: "精細動作" },
+          { header: "新學年目標", kind: "goal", defaultL1: "精細動作" },
+          { header: "治療/訓練項目", kind: "intervention", defaultL1: "精細動作" },
+          { header: "建議/總結", kind: "advice", defaultL1: "家居訓練與建議" }
+        ]
+      },
+      {
+        secId: "sec-closing",
+        mappings: [
+          { header: "現在的主要問題", kind: "problem", defaultL1: "精細動作" },
+          { header: "建議/結案原因", kind: "advice", defaultL1: "家居訓練與建議" }
+        ]
+      }
+    ];
+
+    configs.forEach(cfg => {
+      const sec = document.getElementById(cfg.secId);
+      if (!sec) return;
+      sec.querySelectorAll("table.report-table").forEach(tbl => {
+        const hCell = tbl.querySelector("tr.sec-header td");
+        if (!hCell) return;
+        const hText = hCell.textContent.trim();
+        const found = cfg.mappings.find(m => m.header === hText);
+        if (!found) return;
+
+        const area = tbl.querySelector("tr.content-row td .editable-area");
+        const contentTd = area ? area.closest("td") : null;
+        if (!contentTd || contentTd.querySelector(".soap-quick-bar")) return;
+
+        const bar = document.createElement("div");
+        bar.className = "soap-quick-bar no-print";
+        bar.dataset.soapKind = found.kind;
+
+        if (found.kind === "problem" || found.kind === "intervention") {
+          const optGroups = found.kind === "problem" ? PROBLEM_MULTI_OPTIONS : INTERVENTION_MULTI_OPTIONS;
+          const pickerLabel = found.kind === "problem" ? "☑️ 選擇現在的主要問題（可多選）" : "☑️ 選擇治療/訓練項目（可多選）";
+          const menuHtml = optGroups.map(g => `
+            <div style="padding:3px 10px;font-size:8pt;font-weight:700;color:#475569;background:#f8fafc;">${escapeHtml(g.group)}</div>
+            ${g.items.map(it => `<label><input type="checkbox" value="${escapeAttr(it)}" onchange="onMultiOptionCheckboxChange(this)"> ${escapeHtml(it)}</label>`).join("")}
+          `).join("");
+
+          bar.innerHTML = `
+            <div class="multi-select-dropdown soap-multi-picker" style="width:auto;">
+              <button type="button" class="picker-pill-btn multi-select-trigger soap-picker-trigger" onclick="toggleMultiSelect(this)">${pickerLabel}</button>
+              <div class="multi-select-menu" style="min-width:86mm;max-height:74mm;">${menuHtml}</div>
+            </div>
+            <button type="button" class="soap-db-btn" onclick="openSoapBrowserModal(this, '${found.kind}', '${found.defaultL1}')">📖 SOAP 目標庫</button>
+            <span class="soap-selected-chips"></span>
+          `;
+        } else {
+          const btnText = found.kind === "goal" ? "🎯 帶入 SOAP 新學年目標庫" : "💡 帶入 SOAP 建議/總結庫";
+          bar.innerHTML = `
+            <button type="button" class="soap-db-btn" onclick="openSoapBrowserModal(this, '${found.kind}', '${found.defaultL1}')">${btnText}</button>
+            <span style="font-size:8pt;color:#64748b;">使用 SOAP.html 目標與建議庫填寫</span>
+          `;
+        }
+
+        contentTd.insertBefore(bar, area);
+      });
     });
-    alert(`已成功將 ${count} 筆目標／訓練建議帶入【${slotLabel}】。`);
+  }
+
+  function injectReportSubTabs() {
+    const subTabDefs = [
+      {
+        secId: "sec-initial",
+        reportKey: "initial",
+        tabs: [
+          { id: "overview", label: "📄 完整初評報告" },
+          { id: "soap_problem", label: "🧩 主要問題 (SOAP多選)" },
+          { id: "soap_goal", label: "🎯 學年目標 (SOAP庫)" },
+          { id: "soap_intervention", label: "🛠️ 治療/訓練項目 (SOAP多選)" },
+          { id: "soap_advice", label: "💡 建議/總結 (SOAP庫)" }
+        ]
+      },
+      {
+        secId: "sec-followup",
+        reportKey: "followup",
+        tabs: [
+          { id: "overview", label: "📄 完整跟進報告" },
+          { id: "soap_problem", label: "🧩 現在主要問題 (SOAP多選)" },
+          { id: "soap_goal", label: "🎯 新學年目標 (SOAP庫)" },
+          { id: "soap_intervention", label: "🛠️ 治療/訓練項目 (SOAP多選)" },
+          { id: "soap_advice", label: "💡 建議/總結 (SOAP庫)" }
+        ]
+      },
+      {
+        secId: "sec-closing",
+        reportKey: "closing",
+        tabs: [
+          { id: "overview", label: "📄 完整結案報告" },
+          { id: "soap_problem", label: "🧩 現在主要問題 (SOAP多選)" },
+          { id: "soap_advice", label: "💡 建議/結案原因 (SOAP庫)" }
+        ]
+      }
+    ];
+
+    subTabDefs.forEach(def => {
+      const sec = document.getElementById(def.secId);
+      const wrapper = sec ? sec.querySelector(".a4-responsive-wrapper") : null;
+      if (!sec || !wrapper || sec.querySelector(".report-subtab-bar")) return;
+
+      const bar = document.createElement("div");
+      bar.className = "report-subtab-bar no-print";
+      bar.dataset.reportKey = def.reportKey;
+
+      const btnGroup = document.createElement("div");
+      btnGroup.className = "report-subtab-group";
+
+      def.tabs.forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "subtab-btn" + (idx === 0 ? " active" : "");
+        btn.dataset.subtab = t.id;
+        btn.textContent = t.label;
+        btn.onclick = () => switchReportSubTab(def.reportKey, t.id, btn);
+        btnGroup.appendChild(btn);
+      });
+
+      const quickHint = document.createElement("div");
+      quickHint.style.cssText = "font-size:12px;color:#475569;";
+      quickHint.textContent = "子分頁可快速聚焦 SOAP 欄位與目標庫";
+
+      bar.appendChild(btnGroup);
+      bar.appendChild(quickHint);
+      sec.insertBefore(bar, wrapper);
+    });
+  }
+
+  function switchReportSubTab(reportKey, subTabId, clickedBtn) {
+    currentSubTabByReport[reportKey] = subTabId;
+    const secMap = { initial: "sec-initial", followup: "sec-followup", closing: "sec-closing" };
+    const sec = document.getElementById(secMap[reportKey]);
+    if (!sec) return;
+
+    const bar = sec.querySelector(".report-subtab-bar");
+    if (bar) {
+      bar.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
+      if (clickedBtn) clickedBtn.classList.add("active");
+      else {
+        const match = bar.querySelector(`.subtab-btn[data-subtab="${subTabId}"]`);
+        if (match) match.classList.add("active");
+      }
+    }
+
+    const allTables = Array.from(sec.querySelectorAll(".report-stack > table.report-table"));
+    if (subTabId === "overview") {
+      allTables.forEach(tbl => tbl.style.display = "");
+      fitAllPagesToScreen();
+      return;
+    }
+
+    const targetHeaderMap = {
+      soap_problem: ["主要問題", "現在的主要問題"],
+      soap_goal: ["學年目標", "新學年目標"],
+      soap_intervention: ["治療/訓練項目"],
+      soap_advice: ["建議/總結", "建議/結案原因"]
+    };
+    const wantedHeaders = targetHeaderMap[subTabId] || [];
+
+    allTables.forEach((tbl, idx) => {
+      if (idx === 0) {
+        tbl.style.display = "";
+        return;
+      }
+      const hCell = tbl.querySelector("tr.sec-header td");
+      const hText = hCell ? hCell.textContent.trim() : "";
+      tbl.style.display = wantedHeaders.includes(hText) ? "" : "none";
+    });
+
+    const matchedTbl = allTables.find(tbl => {
+      const hCell = tbl.querySelector("tr.sec-header td");
+      return hCell && wantedHeaders.includes(hCell.textContent.trim());
+    });
+    if (matchedTbl) {
+      const triggerBtn = matchedTbl.querySelector(".soap-multi-picker .multi-select-trigger, .soap-db-btn");
+      if (triggerBtn) triggerBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    fitAllPagesToScreen();
   }
 
   // ================= 初始化系統 =================
   window.addEventListener('DOMContentLoaded', () => {
+    injectSoapEnhancementsIntoReports();
+    injectReportSubTabs();
+
     const autoAY = getAutoAcademicYear();
     document.getElementById('academicYearControl').value = autoAY;
     updateAllAcademicYears(autoAY);
@@ -5681,5 +6230,24 @@
     });
   });
 </script>
+
+<script>
+  document.addEventListener('paste', function(e) {
+    const target = e.target.closest('.editable-area, .obs-val, .inline-editable-text, .ta-text');
+    if (!target) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    if (document.queryCommandSupported && document.queryCommandSupported('insertText')) {
+      document.execCommand('insertText', false, text);
+    } else {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      sel.deleteFromDocument();
+      sel.getRangeAt(0).insertNode(document.createTextNode(text));
+      sel.collapseToEnd();
+    }
+  });
+</script>
 </body>
 </html>
+
