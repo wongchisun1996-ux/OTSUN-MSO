@@ -470,17 +470,15 @@
   }
 
   table.daily-table tr.daily-body td {
-    height: 57mm;
-    max-height: 57mm;
+    min-height: 57mm;
     padding: 5px 6px;
-    overflow: hidden;
   }
 
   table.daily-table tr.daily-body td .editable-area {
-    height: 100%;
-    max-height: calc(57mm - 10px);
-    overflow-y: auto;
-    overflow-x: hidden;
+    min-height: calc(57mm - 12px);
+    height: auto;
+    max-height: none;
+    overflow: visible;
   }
 
   table.daily-table tr.daily-sign td {
@@ -953,6 +951,19 @@
       break-after: auto !important;
     }
 
+    /* 自動模式（預設）：預覽時行高依內容自然增長，列印前才決定單頁或分頁 */
+    body.print-auto .a4-page {
+      zoom: 1 !important;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    body.print-auto .a4-page:last-of-type,
+    body.print-auto #daily-pages-container .a4-responsive-wrapper:last-child .a4-page {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+
     /* 釋放螢幕預覽的固定方框高度限制，讓文字與評估表格完整展開不被裁切 */
     .box-h-lg,
     .box-h-md,
@@ -992,18 +1003,47 @@
     }
     tr.info-row,
     tr.sign-row,
-    table.inner-table tr,
-    table.daily-table {
+    table.inner-table tr {
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
 
-    /* 允許長內容區塊與評估工具容器跨頁自然延續 */
+    /* 整張評估工具小表（MABC-2 / TVPS-4 等）不腰斬；真係過長先至由瀏覽器自然切 */
+    table.inner-table {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* 評估工具表跨頁時重複標題列（同 Word 的「重複標題列」設定） */
+    thead {
+      display: table-header-group !important;
+    }
+    table.inner-table thead tr.inner-head-row th {
+      border-top: 1px solid #000000 !important;
+    }
+
+    /* 允許長內容區塊跨頁自然延續 */
     tr.content-row,
-    table.inner-table,
     .tool-section-wrap {
       page-break-inside: auto !important;
       break-inside: auto !important;
+    }
+
+    /* 方框內容放得落一頁就整塊唔切開（似 Word 的「允許列跨頁」關閉時的行為） */
+    tr.content-row > td .editable-area {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* 日報：每節（日期列 + 內容 + 簽名）盡量唔切開，標題列唔好留低孤行 */
+    table.daily-table tr.daily-meta {
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+    table.daily-table tr.daily-body,
+    table.daily-table tr.daily-sign {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
     }
 
     /* 日報保持精準三節一頁結構 */
@@ -1012,14 +1052,14 @@
       width: 100% !important;
     }
     table.daily-table tr.daily-body td {
-      height: 55mm !important;
-      max-height: 55mm !important;
-      overflow: hidden !important;
+      min-height: 55mm !important;
+      padding: 5px 6px !important;
     }
     table.daily-table tr.daily-body td .editable-area {
-      height: calc(55mm - 10px) !important;
-      max-height: calc(55mm - 10px) !important;
-      overflow: hidden !important;
+      min-height: calc(55mm - 12px) !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
     }
 
     .doc-footer {
@@ -1373,7 +1413,8 @@
 
   <div class="action-group">
     <select id="printModeSelect" class="print-mode-select" onchange="changePrintMode(this.value)" title="選擇列印版面調整方式">
-      <option value="fit-single" selected>📐 列印調整：自動縮放塞入單頁</option>
+      <option value="auto" selected>🤖 列印調整：自動（似 Word，夠位一頁、唔夠自動分頁）</option>
+      <option value="fit-single">📐 列印調整：強制縮放塞入單頁</option>
       <option value="multi-page">📄 列印調整：內容過長自動分頁</option>
     </select>
     <button class="btn btn-norm" onclick="syncNormResultsToActiveReport(false)" title="從 MABC-3 / BOT-2 / BOT-3 / TVPS-4 / DEM 等常模計算頁直接帶入最新結果">📥 同步常模數據</button>
@@ -2282,9 +2323,15 @@
 
   // ================= 列印調整模式切換 =================
   function changePrintMode(mode) {
-    document.body.classList.remove('print-fit-single', 'print-multi-page');
+    document.body.classList.remove('print-fit-single', 'print-multi-page', 'print-auto');
     document.body.classList.add('print-' + mode);
     localStorage.setItem('mso_print_mode', mode);
+  }
+
+  // 只切換預覽用的 class（用於列印當下自動決定版面，不覆寫使用者設定）
+  function changePrintModeClassOnly(mode) {
+    document.body.classList.remove('print-fit-single', 'print-multi-page', 'print-auto');
+    document.body.classList.add('print-' + mode);
   }
 
   // ================= 曾接受治療多選下拉選單邏輯 =================
@@ -4721,6 +4768,47 @@
     }
   }
 
+  // 後端不同版本可能用不同欄名回傳，統一取第一個有值的欄位
+  function pickField(obj, keys) {
+    for (let i = 0; i < keys.length; i++) {
+      const v = obj ? obj[keys[i]] : undefined;
+      if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+    }
+    return '';
+  }
+
+  // 個案編號可能被 URL 編碼過，也可能係舊格式，統一還原
+  function normalizeCaseId(v) {
+    let s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    if (/%[0-9A-Fa-f]{2}/.test(s)) {
+      try { s = decodeURIComponent(s); } catch (e) {}
+    }
+    return s.trim();
+  }
+
+  // 依上傳時的命名規則（mso_case_學年__姓名）反推個案編號，後端 list 冇回 caseId 時用
+  function buildCaseIdCandidates(rawId, name, ay) {
+    const list = [];
+    const push = v => { const s = normalizeCaseId(v); if (s && list.indexOf(s) === -1) list.push(s); };
+    push(rawId);
+    const nm = decodePercentText(String(name || '').trim());
+    const ayv = String(ay || '').trim();
+    if (nm) {
+      if (ayv) push('mso_case_' + ayv + '__' + nm);
+      const nowAy = (document.getElementById('academicYearControl') && document.getElementById('academicYearControl').value || '').trim();
+      const base = parseInt((nowAy || ayv || '').slice(0, 4), 10);
+      if (!isNaN(base)) {
+        for (let d = 0; d <= 2; d++) {
+          [base - d, base + d].forEach(y => push('mso_case_' + y + '-' + (y + 1) + '__' + nm));
+        }
+      }
+      push(nm);
+      push(encodeURIComponent(nm));
+    }
+    return list;
+  }
+
   async function refreshCloudCases() {
     const listEl = document.getElementById('cloudCasesList');
     listEl.innerHTML = '<div class="cloud-empty">⏳ 讀取雲端個案清單…</div>';
@@ -4738,27 +4826,29 @@
             ${cases.map(c => {
               // 後端 list 可能沒回 caseName（或表中該欄為空），退回其他常見欄位，再退回個案編號中的姓名
               const nameKeys = ['caseName', 'name', 'caseTitle', 'title', 'clientName', 'patientName', '個案', '個案姓名', '姓名'];
-              let rawName = '';
-              for (let i = 0; i < nameKeys.length; i++) {
-                const v = c[nameKeys[i]];
-                if (v !== undefined && v !== null && String(v).trim() !== '') { rawName = String(v).trim(); break; }
-              }
-              const cnName = decodePercentText(rawName);
-              const idStr = String(c.caseId || '');
+              const cnName = decodePercentText(pickField(c, nameKeys));
+              const ayVal = pickField(c, ['academicYear', 'academic_year', '學年', 'year']);
+              const roleVal = pickField(c, ['therapistRole', 'therapist_role', '治療師', 'role']);
+              const updVal = pickField(c, ['updatedAt', 'updated_at', 'clientUpdatedAt', 'updated', '更新時間', 'lastUpdate']);
+              let idStr = pickField(c, ['caseId', 'caseID', 'caseid', 'case_id', 'caseKey', 'key', 'id', '個案編號', '個案識別碼', '病歷編號']);
               const fromId = idStr.indexOf('__') !== -1 ? idStr.split('__').slice(1).join('__') : '';
               const derived = !cnName && fromId ? decodePercentText(fromId) : '';
               const label = cnName || derived || idStr || '（未命名個案）';
-              const hint = !cnName && derived ? '<div style="font-size:11px;color:#94a3b8;">由個案編號推得</div>'
-                         : (!cnName && !derived ? '<div style="font-size:11px;color:#b91c1c;">後端未回傳個案名稱</div>' : '');
+              // 後端冇回個案編號時，用「學年 + 姓名」依上傳規則反推
+              if (!idStr && label && label !== '（未命名個案）') {
+                idStr = 'mso_case_' + (ayVal || '') + '__' + label;
+              }
+              const hint = idStr ? ''
+                         : '<div style="font-size:11px;color:#b91c1c;">後端未回傳個案編號，無法載入</div>';
               return `
               <tr>
                 <td><div>${escapeHtml(label)}</div>${hint}</td>
-                <td>${escapeHtml(c.academicYear || '')}</td>
-                <td>${escapeHtml(c.therapistRole || '')}</td>
-                <td>${escapeHtml(c.updatedAt || '')}</td>
+                <td>${escapeHtml(ayVal)}</td>
+                <td>${escapeHtml(roleVal)}</td>
+                <td>${escapeHtml(updVal)}</td>
                 <td>
-                  <button class="mini-action-btn" onclick="loadCloudCase('${escapeAttr(c.caseId)}')">⬇️ 載入</button>
-                  <button class="mini-action-btn" style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2;" onclick="deleteCloudCase('${escapeAttr(c.caseId)}')">🗑️</button>
+                  <button class="mini-action-btn" data-id="${escapeHtml(idStr)}" data-name="${escapeHtml(label)}" data-ay="${escapeHtml(ayVal)}" onclick="loadCloudCase(this.dataset.id,this.dataset.name,this.dataset.ay)">⬇️ 載入</button>
+                  <button class="mini-action-btn" style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2;" data-id="${escapeHtml(idStr)}" data-name="${escapeHtml(label)}" data-ay="${escapeHtml(ayVal)}" onclick="deleteCloudCase(this.dataset.id,this.dataset.name,this.dataset.ay)">🗑️</button>
                 </td>
               </tr>`;
             }).join('')}
@@ -4769,35 +4859,54 @@
     }
   }
 
-  async function loadCloudCase(caseId) {
-    caseId = decodeURIComponent(caseId);
-    if (!confirm('載入雲端個案會覆蓋目前畫面的未儲存內容，確定繼續？')) return;
-    try {
-      const r = await cloudCall('get', { caseId: caseId }, 30000);
-      if (!r.state) throw new Error('雲端紀錄沒有可還原的內容。');
-      restoreWorkspaceState(r.state);
-      localStorage.setItem(caseId, JSON.stringify(r.state));
-      refreshCaseSelector(caseId);
-      document.getElementById('caseSelector').value = caseId;
-      cloudDirty = false;
-      cloudEverSynced = true;
-      updateCloudBadge('synced', '已載入雲端');
-      closeCloudCases();
-      alert('已載入雲端個案：' + (decodePercentText(String(r.caseName || '').trim()) || caseId));
-    } catch (e) {
-      alert('載入失敗：' + e.message);
+  async function loadCloudCase(rawId, name, ay) {
+    const cands = buildCaseIdCandidates(rawId, name, ay);
+    if (!cands.length) {
+      alert('載入失敗：雲端清單未回傳個案編號，亦無法由姓名反推。\n請按「🔄 重新整理」再試，或重新上傳一次該個案。');
+      return;
     }
+    if (!confirm('載入雲端個案會覆蓋目前畫面的未儲存內容，確定繼續？')) return;
+
+    let lastErr = null;
+    for (let i = 0; i < cands.length; i++) {
+      const caseId = cands[i];
+      try {
+        const r = await cloudCall('get', { caseId: caseId }, 30000);
+        if (!r.state) { lastErr = new Error('雲端紀錄沒有可還原的內容。'); continue; }
+        restoreWorkspaceState(r.state);
+        localStorage.setItem(caseId, JSON.stringify(r.state));
+        refreshCaseSelector(caseId);
+        document.getElementById('caseSelector').value = caseId;
+        cloudDirty = false;
+        cloudEverSynced = true;
+        updateCloudBadge('synced', '已載入雲端');
+        closeCloudCases();
+        alert('已載入雲端個案：' + (decodePercentText(String(r.caseName || '').trim()) || caseId));
+        return;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    alert('載入失敗：' + (lastErr ? lastErr.message : '未知錯誤') +
+      '\n\n已嘗試的個案編號：' + cands.join('、') +
+      '\n如後端清單一直沒有回傳 caseId，請在 Apps Script 的 list 回應中加入 caseId 欄位。');
   }
 
-  async function deleteCloudCase(caseId) {
-    caseId = decodeURIComponent(caseId);
-    if (!confirm('確定刪除雲端個案「' + caseId + '」？此操作無法復原。')) return;
-    try {
-      await cloudCall('delete', { caseId: caseId });
-      refreshCloudCases();
-    } catch (e) {
-      alert('刪除失敗：' + e.message);
+  async function deleteCloudCase(rawId, name, ay) {
+    const cands = buildCaseIdCandidates(rawId, name, ay);
+    if (!cands.length) { alert('刪除失敗：找不到個案編號。'); return; }
+    if (!confirm('確定刪除雲端個案「' + (decodePercentText(String(name || '').trim()) || cands[0]) + '」？此操作無法復原。')) return;
+    let lastErr = null;
+    for (let i = 0; i < cands.length; i++) {
+      try {
+        await cloudCall('delete', { caseId: cands[i] });
+        refreshCloudCases();
+        return;
+      } catch (e) {
+        lastErr = e;
+      }
     }
+    alert('刪除失敗：' + (lastErr ? lastErr.message : '未知錯誤'));
   }
 
   function escapeHtml(str) {
@@ -5085,12 +5194,59 @@
     });
   }
 
+  // 評估工具表首行改為 <thead>，列印跨頁時瀏覽器會自動重複表頭（同 Word 的「重複標題列」）
+  function ensureInnerTableTheads(root) {
+    (root || document).querySelectorAll('table.inner-table').forEach(t => {
+      if (t.tHead) return;
+      const firstRow = t.rows && t.rows[0];
+      if (!firstRow || !firstRow.classList.contains('inner-head-row')) return;
+      const thead = document.createElement('thead');
+      const parent = firstRow.parentNode;   // 通常是自動生成的 <tbody>
+      thead.appendChild(firstRow);
+      t.insertBefore(thead, parent);
+    });
+  }
+
+  // 列印完把 <thead> 還原，避免影響存檔與 Word 匯出的表格結構
+  function unwrapInnerTableTheads(root) {
+    (root || document).querySelectorAll('table.inner-table > thead').forEach(thead => {
+      const t = thead.parentNode;
+      const tbody = t.tBodies && t.tBodies[0];
+      const target = tbody ? tbody.firstChild : null;
+      const rows = Array.from(thead.children);
+      rows.forEach(r => {
+        if (tbody) tbody.insertBefore(r, target);
+        else t.insertBefore(r, thead.nextSibling);
+      });
+      thead.remove();
+    });
+  }
+
+  // 「自動」模式：內容放得落一頁就單頁輸出，唔夠位就自然分頁（似 Word 排版），唔再彈確認框
+  function resolveAutoPrintMode() {
+    const needed = measureSinglePageScale();
+    // needed 為「內容高度 / 一頁可用高度」（螢幕量測，比實際列印略保守）
+    if (needed >= 0.9) return { mode: 'fit-single', needed, zoom: Math.min(1, Math.max(0.9, needed)) };
+    return { mode: 'multi-page', needed, zoom: 1 };
+  }
+
   function preparePrintLayout(mode) {
+    if (mode === 'auto') {
+      ensureInnerTableTheads();
+      const auto = resolveAutoPrintMode();
+      changePrintModeClassOnly(auto.mode);
+      resetPrintTransforms();
+      if (auto.mode === 'fit-single' && auto.needed < 0.999) {
+        applySinglePageScale(0.9);
+      }
+      return { needed: auto.needed, resolved: auto.mode };
+    }
     resetPrintTransforms();
-    if (mode !== 'fit-single') return { needed: 1 };
+    if (mode !== 'fit-single') return { needed: 1, resolved: mode };
+    ensureInnerTableTheads();
     const needed = measureSinglePageScale();
     if (needed >= 0.68) applySinglePageScale(0.65);
-    return { needed };
+    return { needed, resolved: 'fit-single' };
   }
 
   function setDynamicPrintTitle() {
@@ -5121,17 +5277,24 @@
 
   function triggerSmartPrint() {
     let mode = document.getElementById('printModeSelect').value;
-    changePrintMode(mode);
 
+    if (mode === 'auto') {
+      // 自動模式：不彈確認，唔硬縮，唔夠位就自然分頁，同 Word 一樣
+      setDynamicPrintTitle();
+      preparePrintLayout('auto');
+      setTimeout(() => { window.print(); }, 60);
+      return;
+    }
+
+    changePrintMode(mode);
     const info = preparePrintLayout(mode);
 
-    // 若內容超過單頁合理比例（< 68%），自動切換為 OneDrive 風格自然多頁流暢排版，避免過度縮小或裁切
+    // 強制單頁模式下，若內容遠超一頁（< 68%），提示改為自然分頁
     if (mode === 'fit-single' && info.needed < 0.68) {
-      const keepSingle = confirm(`目前報告內容較豐富（若硬塞單頁需縮放至 ${Math.round(info.needed * 100)}%）。\n\n・按「確定」：自動切換為「自然多頁分頁」列印（推薦，字體清晰不截斷）\n・按「取消」：仍強制縮放至單頁 A4 列印`);
-      if (keepSingle) {
-        mode = 'multi-page';
-        document.getElementById('printModeSelect').value = mode;
-        changePrintMode(mode);
+      const goMulti = confirm(`目前報告內容較豐富（若硬塞單頁需縮放至 ${Math.round(info.needed * 100)}%）。\n\n・按「確定」：改為「自然多頁分頁」列印（推薦，字體清晰不截斷）\n・按「取消」：仍強制縮放至單頁 A4 列印`);
+      if (goMulti) {
+        document.getElementById('printModeSelect').value = 'multi-page';
+        changePrintMode('multi-page');
         resetPrintTransforms();
       } else {
         applySinglePageScale(0.55);
@@ -5145,7 +5308,7 @@
   }
 
   window.addEventListener('beforeprint', () => {
-    const mode = document.getElementById('printModeSelect')?.value || 'fit-single';
+    const mode = document.getElementById('printModeSelect')?.value || 'auto';
     preparePrintLayout(mode);
     setDynamicPrintTitle();
   });
@@ -5153,6 +5316,9 @@
   window.addEventListener('afterprint', () => {
     resetPrintTransforms();
     restorePrintTitle();
+    unwrapInnerTableTheads();
+    const saved = localStorage.getItem('mso_print_mode') || 'auto';
+    changePrintModeClassOnly(saved);
     fitAllPagesToScreen();
   });
 
@@ -6289,7 +6455,7 @@
     document.getElementById('therapistAccountRole').value = savedRole;
     applyAccountRole(savedRole);
 
-    const savedPrintMode = localStorage.getItem('mso_print_mode') || 'fit-single';
+    const savedPrintMode = localStorage.getItem('mso_print_mode') || 'auto';
     document.getElementById('printModeSelect').value = savedPrintMode;
     changePrintMode(savedPrintMode);
 
