@@ -3109,10 +3109,184 @@
     }
   }
 
-  // 監聽其他分頁常模計算器即時寫入的 storage 事件
+
+
+  // ================= 接收 soap.html 傳送之 SOAP 內容並填入當前報告 =================
+  function findReportEditableByHeaders(secEl, headers) {
+    if (!secEl) return null;
+    const wanted = Array.isArray(headers) ? headers : [headers];
+    const tables = Array.from(secEl.querySelectorAll('table.report-table'));
+    for (const tbl of tables) {
+      const hCell = tbl.querySelector('tr.sec-header td');
+      if (!hCell) continue;
+      const hText = hCell.textContent.trim();
+      if (wanted.includes(hText)) {
+        const area = tbl.querySelector('tr.content-row td .editable-area');
+        if (area) return area;
+      }
+    }
+    return null;
+  }
+
+  function appendTextToEditableArea(area, incomingText, mode) {
+    if (!area) return false;
+    const cleanIncoming = String(incomingText || '').trim();
+    if (!cleanIncoming) return false;
+    const existing = (area.innerText || '').trim();
+    if (mode === 'replace' || !existing) {
+      area.textContent = cleanIncoming;
+    } else {
+      area.textContent = existing + '\n' + cleanIncoming;
+    }
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+
+  function applySoapPayloadToReport(payload) {
+    if (!payload || typeof payload !== 'object') return { filledCount: 0, secTitle: '' };
+
+    // 決定目標報告區塊（初評 / 跟進 / 結案）
+    let targetSecId = '';
+    const reqReport = String(payload.reportType || payload.targetReport || payload.report || '').toLowerCase();
+    if (reqReport.includes('init') || reqReport.includes('initial')) targetSecId = 'sec-initial';
+    else if (reqReport.includes('follow')) targetSecId = 'sec-followup';
+    else if (reqReport.includes('clos')) targetSecId = 'sec-closing';
+    else {
+      const activeSec = document.querySelector('.doc-section.active');
+      if (activeSec && ['sec-initial', 'sec-followup', 'sec-closing'].includes(activeSec.id)) {
+        targetSecId = activeSec.id;
+      } else {
+        targetSecId = 'sec-initial';
+      }
+    }
+
+    const secEl = document.getElementById(targetSecId);
+    if (!secEl) return { filledCount: 0, secTitle: '' };
+
+    const mode = payload.mode === 'replace' ? 'replace' : 'append';
+    let filledCount = 0;
+
+    // 支援結構化欄位對應（S / O / A / P 或 problem / goal / intervention / advice / progress）
+    const fieldMap = [
+      { keys: ['problem', 'problems', 'mainProblem', 'currentProblem', 'subjective', 's'], headers: ['主要問題', '現在的主要問題'] },
+      { keys: ['goal', 'goals', 'yearGoal', 'nextYearGoal', 'assessment', 'a'], headers: ['學年目標', '新學年目標'] },
+      { keys: ['intervention', 'interventions', 'treatment', 'plan', 'p'], headers: ['治療/訓練項目'] },
+      { keys: ['advice', 'summary', 'closingReason', 'recommendation'], headers: ['建議/總結', '建議/結案原因'] },
+      { keys: ['progress', 'objective', 'o'], headers: ['本學年進展狀況 (臨床觀察 / 評估工具)'] }
+    ];
+
+    for (const map of fieldMap) {
+      let val = '';
+      for (const k of map.keys) {
+        if (payload[k] !== undefined && payload[k] !== null && String(payload[k]).trim() !== '') {
+          val = String(payload[k]).trim();
+          break;
+        }
+      }
+      if (!val) continue;
+
+      let area = findReportEditableByHeaders(secEl, map.headers);
+      if (!area && map.headers.includes('本學年進展狀況 (臨床觀察 / 評估工具)')) {
+        const progTbl = Array.from(secEl.querySelectorAll('table.report-table')).find(t => {
+          const hc = t.querySelector('tr.sec-header td');
+          return hc && hc.textContent.trim().includes('進展狀況');
+        });
+        if (progTbl) area = progTbl.querySelector('.default-followup-progress, .editable-area');
+      }
+      if (appendTextToEditableArea(area, val, mode)) filledCount++;
+    }
+
+    // 若傳入單一 text / content / draft 且尚未填入任何欄位，依 targetField 或目前聚焦欄位填入
+    const fallbackText = String(payload.text || payload.content || payload.draft || '').trim();
+    if (filledCount === 0 && fallbackText) {
+      let targetArea = null;
+      const tField = String(payload.targetField || payload.field || '').toLowerCase();
+      if (tField.includes('goal')) {
+        targetArea = findReportEditableByHeaders(secEl, ['學年目標', '新學年目標']);
+      } else if (tField.includes('prob')) {
+        targetArea = findReportEditableByHeaders(secEl, ['主要問題', '現在的主要問題']);
+      } else if (tField.includes('interv') || tField.includes('treat')) {
+        targetArea = findReportEditableByHeaders(secEl, ['治療/訓練項目']);
+      } else if (tField.includes('adv') || tField.includes('clos') || tField.includes('summ')) {
+        targetArea = findReportEditableByHeaders(secEl, ['建議/總結', '建議/結案原因']);
+      } else if (tField.includes('prog')) {
+        targetArea = secEl.querySelector('.default-followup-progress');
+      }
+
+      if (!targetArea) {
+        const activeEl = document.activeElement;
+        if (activeEl && secEl.contains(activeEl) && activeEl.classList && activeEl.classList.contains('editable-area')) {
+          targetArea = activeEl;
+        }
+      }
+      if (!targetArea) {
+        targetArea = findReportEditableByHeaders(secEl, ['學年目標', '新學年目標', '主要問題', '現在的主要問題', '建議/總結', '建議/結案原因']);
+      }
+      if (appendTextToEditableArea(targetArea, fallbackText, mode)) filledCount++;
+    }
+
+    const secNameMap = {
+      'sec-initial': '初評報告',
+      'sec-followup': '跟進報告',
+      'sec-closing': '結案報告'
+    };
+
+    if (filledCount > 0) {
+      if (typeof scheduleAutosave === 'function') scheduleAutosave();
+      if (typeof fitAllPagesToScreen === 'function') fitAllPagesToScreen();
+    }
+
+    return { filledCount, secTitle: secNameMap[targetSecId] || '報告' };
+  }
+
+  function handleIncomingSoapData(rawData) {
+    if (!rawData) return;
+    let payload = rawData;
+    if (typeof rawData === 'string') {
+      try { payload = JSON.parse(rawData); } catch (e) { payload = { text: rawData }; }
+    }
+    if (payload && payload.payload && typeof payload.payload === 'object') {
+      payload = payload.payload;
+    }
+    const res = applySoapPayloadToReport(payload);
+    if (res.filledCount > 0 && payload.notify !== false) {
+      console.log(`已將 soap.html 內容填入「${res.secTitle}」（${res.filledCount} 個欄位）。`);
+    }
+  }
+
+  // 監聽跨分頁 localStorage 寫入（例如 soap.html 寫入 mso_soap_sync_ 或 mso_soap_send_）
   window.addEventListener('storage', function(e) {
-    if (e.key && (e.key.startsWith('mso_norm_sync_') || /mabc|bot|tvps|dem/i.test(e.key))) {
-      syncNormResultsToActiveReport(true);
+    if (!e || !e.key || !e.newValue) return;
+    if (e.key === 'mso_soap_sync_' || e.key.startsWith('mso_soap_sync_') || e.key.startsWith('mso_soap_send_')) {
+      handleIncomingSoapData(e.newValue);
+    }
+  });
+
+  // 監聽 BroadcastChannel（若 soap.html 透過 BroadcastChannel 廣播）
+  if (typeof BroadcastChannel === 'function') {
+    try {
+      const soapChannel = new BroadcastChannel('mso_soap_channel');
+      soapChannel.onmessage = function(ev) {
+        if (ev && ev.data) {
+          handleIncomingSoapData(ev.data);
+        }
+      };
+    } catch (e) {}
+  }
+
+  // 監聽 window.postMessage（若 soap.html 以 window.opener / iframe 傳送）
+  window.addEventListener('message', function(ev) {
+    const data = ev && ev.data;
+    if (!data || typeof data !== 'object') return;
+    const msgType = String(data.type || '').toUpperCase();
+    if (
+      msgType === 'MSO_SOAP_SEND' ||
+      msgType === 'MSO_SOAP_SYNC' ||
+      msgType === 'SOAP_TO_INDEX' ||
+      data.source === 'soap.html' ||
+      data.soapPayload
+    ) {
+      handleIncomingSoapData(data.soapPayload || data.payload || data);
     }
   });
 
