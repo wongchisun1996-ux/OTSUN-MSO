@@ -4978,7 +4978,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-N';   // 月報固定頁框：一頁一張紙（1/2/3 頁 → 1/2/3 張）
+  const APP_BUILD = '2026-12-12-P';   // 月報預設 A4 橫向（297×210mm）＋一頁一張紙
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -6417,11 +6417,11 @@
     // 紙張一律滿版（margin 0）：AirPrint 的不可列印邊界由頁面自身的等比縮放吸收，
     // 若同時宣告 @page margin，Safari 會二次計算，反而更細。
     if (id === 'sec-monthly') {
-      style.textContent = '@page { size: A4 landscape; margin: 0; }';
+      style.textContent = '@page { size: 297mm 210mm; margin: 0; }';
     } else if (id === 'sec-daily') {
-      style.textContent = '@page { size: A4 portrait; margin: 0; }';
+      style.textContent = '@page { size: 210mm 297mm; margin: 0; }';
     } else {
-      style.textContent = '@page { size: A4 portrait; margin: 10mm 15mm 10mm 15mm; }';
+      style.textContent = '@page { size: 210mm 297mm; margin: 10mm 15mm 10mm 15mm; }';
     }
   }
 
