@@ -1515,8 +1515,8 @@
       width: 297mm !important;
       height: 210mm !important;
       box-sizing: border-box !important;
-      padding: 11mm 10mm 2mm 10mm !important;
-      transform: scale(var(--print-safe-zoom, 0.80)) !important;
+      padding: 9mm 6mm 2mm 6mm !important;
+      transform: scale(var(--print-safe-zoom, 0.82)) !important;
       transform-origin: top center !important;
     }
     body.print-safe .a4-page.d2-page {
@@ -4971,7 +4971,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-K';   // 固定頁面版：輸出框 297×172 / 210×260，內容 0.80 置中，備註唔再壓住表格
+  const APP_BUILD = '2026-12-12-L';   // 續頁會徽自動補回＋表格加闊至可列印闊度 95%
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -5961,6 +5961,7 @@
 
   // ================= 月報（矩陣）頁面 =================
   function renumberMonthlyPages() {
+    try { ensureMonthlyLogos(); } catch (e) {}
     document.querySelectorAll('#monthly-pages-container .mp-page').forEach((pg, i) => {
       const n = pg.querySelector('.mp-page-no');
       if (n) n.textContent = String(i + 1);
@@ -6301,6 +6302,7 @@
   }
 
   function preparePrintLayout(mode) {
+    try { ensureMonthlyLogos(); } catch (e) { /* 補會徽失敗不影響列印 */ }
     try { refitAllText(); } catch (e) { /* 縮字失敗不影響列印 */ }
     const safeMode = shouldUseSafePrintArea();
     document.body.classList.toggle('print-safe', safeMode);
@@ -6416,6 +6418,25 @@
 
   // 安全模式：AirPrint 兩邊各留約 25mm 不可列印邊界，A4 橫向實際可用約 246×171mm，
   // 即 246/297 ≈ 0.83。頁面原設計為滿版 297×210mm，故統一等比縮至 0.82 一次到位；
+  // 舊版建立的續頁可能冇複製到會徽，列印／匯出前補回，避免第二頁缺 logo
+  function ensureMonthlyLogos(activeSection) {
+    const sec = activeSection || document.getElementById('sec-monthly');
+    if (!sec) return;
+    const pages = Array.from(sec.querySelectorAll('.a4-page.mp-page'));
+    const src = pages.find(p => p.querySelector('.mp-logo'));
+    if (!src) return;
+    const srcLogo = src.querySelector('.mp-logo');
+    pages.forEach(p => {
+      if (p.querySelector('.mp-logo')) return;
+      const inner = p.querySelector('.page-inner');
+      if (!inner) return;
+      const clone = srcLogo.cloneNode(true);
+      // 會徽一定放喺頁首（head 之前）
+      const head = inner.querySelector('.mp-head');
+      if (head) inner.insertBefore(clone, head); else inner.insertBefore(clone, inner.firstChild);
+    });
+  }
+
   function applySafePrintScale(activeSection) {
     if (!activeSection) return;
     activeSection.querySelectorAll('.a4-page').forEach(page => {
@@ -6424,8 +6445,8 @@
       const landscape = page.classList.contains('mp-page');
       const wmm = landscape ? 297 : 210;
       const hmm = landscape ? 210 : 297;
-      const safeW = Math.max(0.5, (wmm - 56) / wmm);
-      const safeH = Math.max(0.5, (hmm - 40) / hmm);
+      const safeW = Math.max(0.5, (wmm - 52) / wmm);
+      const safeH = Math.max(0.5, (hmm - 38) / hmm);
       const scale = Math.min(0.95, base, safeW, safeH);
       page.style.setProperty('--print-safe-zoom', scale.toFixed(4));
     });
