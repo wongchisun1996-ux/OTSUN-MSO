@@ -1483,6 +1483,26 @@
     }
 
     .editable-area:empty::before { content: "" !important; }
+
+    /* ===== 手機／AirPrint 安全邊距模式 =====
+       打印機本身有 5～7mm 不可列印邊界，若用滿版 210/297mm 排版，
+       內容會超出可列印範圍而被切斷或逼出多一頁。此模式先預留 6mm 邊界，
+       再把整頁等比縮入可列印範圍，令每一張 a4-page 固定只印一版。 */
+    body.print-safe .a4-page {
+      zoom: var(--print-safe-zoom, 0.94) !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    body.print-safe .a4-page.mp-page {
+      page-break-after: always !important;
+      break-after: page !important;
+    }
+    body.print-safe #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page,
+    body.print-safe #daily-pages-container .a4-responsive-wrapper:last-child .a4-page,
+    body.print-safe #daily-pages-container .a4-responsive-wrapper:last-child .a4-page.d2-page {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
   }
   /* ================= Iframe 評估工具 / 雲端後端 Modal ================= */
   .modal-mask {
@@ -1817,6 +1837,9 @@
     <button class="btn btn-save" onclick="saveCurrentCase()">💾 儲存病歷</button>
     <button class="btn btn-word" onclick="exportWordReport(this)" title="匯出為 Microsoft Word (.docx)，版面沿用本報告的原格式，可直接編輯">📄 匯出 Word</button>
     <button class="btn btn-print" onclick="triggerSmartPrint()">🖨️ 列印 A4 報告</button>
+    <div id="mobilePrintTip" class="no-print" style="display:none;grid-column:1 / -1;width:100%;font-size:10pt;color:#7a5b00;background:#fff8e1;border:1px solid #f2d58a;border-radius:6px;padding:6px 10px;margin-top:6px;line-height:1.55;">
+      📱 手機／iPad 列印：已自動預留打印機邊界，每張 A4 固定只印一版。若頁尾出現網址或日期，請於列印「選項」內關閉「頁首／頁尾」。
+    </div>
   </div>
 </div>
 
@@ -4899,7 +4922,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-G';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
+  const APP_BUILD = '2026-12-12-H';   // 手機／AirPrint 固定排版修正版：預留打印機邊界，每張 A4 固定一版
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -5776,6 +5799,8 @@
     document.getElementById('sec-' + tabId).classList.add('active');
 
     fitAllPagesToScreen();
+    // 紙張方向要跟隨目前分頁（月報橫向、其餘直向），確保任何時候按列印都用對的紙張
+    try { applyDynamicPageSize(); } catch (e) { /* 版面未就緒不影響切頁 */ }
   }
 
   // ================= 精準計算年齡 (幾歲幾個月幾天) =================
@@ -6111,6 +6136,7 @@
     document.querySelectorAll('.a4-page').forEach(p => {
       p.style.transform = 'none';
       p.style.removeProperty('--print-zoom');
+      p.style.removeProperty('--print-safe-zoom');
       const inner = p.querySelector('.page-inner');
       if (inner) {
         inner.style.transform = 'none';
@@ -6227,6 +6253,9 @@
 
   function preparePrintLayout(mode) {
     try { refitAllText(); } catch (e) { /* 縮字失敗不影響列印 */ }
+    const safeMode = shouldUseSafePrintArea();
+    document.body.classList.toggle('print-safe', safeMode);
+    const activeSec = document.querySelector('.doc-section.active');
     if (mode === 'auto') {
       ensureInnerTableTheads();
       const auto = resolveAutoPrintMode();
@@ -6235,13 +6264,18 @@
       if (auto.mode === 'fit-single' && auto.needed < 0.999) {
         applySinglePageScale(0.9);
       }
+      if (safeMode) applySafePrintScale(activeSec);
       return { needed: auto.needed, resolved: auto.mode };
     }
     resetPrintTransforms();
-    if (mode !== 'fit-single') return { needed: 1, resolved: mode };
+    if (mode !== 'fit-single') {
+      if (safeMode) applySafePrintScale(activeSec);
+      return { needed: 1, resolved: mode };
+    }
     ensureInnerTableTheads();
     const needed = measureSinglePageScale();
     if (needed >= 0.68) applySinglePageScale(0.65);
+    if (safeMode) applySafePrintScale(activeSec);
     return { needed, resolved: 'fit-single' };
   }
 
@@ -6306,6 +6340,12 @@
   }
 
   // 依目前分頁動態設定列印紙張（月報要 A4 橫向、日報要範本邊距）
+  // 手機／平板（AirPrint）要預留打印機不可列印邊界；桌面瀏覽器沿用滿版，與範本位置 1:1 對齊
+  function shouldUseSafePrintArea() {
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod|Android|Mobile Safari/i.test(ua);
+  }
+
   function applyDynamicPageSize() {
     let style = document.getElementById('dynPageSizeStyle');
     if (!style) {
@@ -6314,13 +6354,29 @@
       document.head.appendChild(style);
     }
     const id = (document.querySelector('.doc-section.active') || {}).id || '';
+    const safe = shouldUseSafePrintArea();
     if (id === 'sec-monthly') {
-      style.textContent = '@page { size: A4 landscape; margin: 0; }';
+      style.textContent = safe
+        ? '@page { size: A4 landscape; margin: 6mm; }'
+        : '@page { size: A4 landscape; margin: 0; }';
     } else if (id === 'sec-daily') {
-      style.textContent = '@page { size: A4 portrait; margin: 0; }';
+      style.textContent = safe
+        ? '@page { size: A4 portrait; margin: 6mm; }'
+        : '@page { size: A4 portrait; margin: 0; }';
     } else {
       style.textContent = '@page { size: A4 portrait; margin: 10mm 15mm 10mm 15mm; }';
     }
+  }
+
+  // 安全模式：A4 減 6mm 邊界後可用的版面（直向 198×285mm、橫向 285×198mm）
+  // 頁面原設計為滿版 210×297mm，故統一等比縮至 0.94；若單頁適配已算出更細的比例就取更細者
+  function applySafePrintScale(activeSection) {
+    if (!activeSection) return;
+    activeSection.querySelectorAll('.a4-page').forEach(page => {
+      const base = parseFloat(page.style.getPropertyValue('--print-zoom')) || 1;
+      const scale = Math.min(0.94, base);
+      page.style.setProperty('--print-safe-zoom', scale.toFixed(4));
+    });
   }
 
   window.addEventListener('beforeprint', () => {
@@ -6332,6 +6388,7 @@
 
   window.addEventListener('afterprint', () => {
     resetPrintTransforms();
+    document.body.classList.remove('print-safe');
     restorePrintTitle();
     const dynStyle = document.getElementById('dynPageSizeStyle');
     if (dynStyle) dynStyle.textContent = '';
@@ -7534,6 +7591,15 @@
     // 版本標記：用來確認手機／平版有冇開到最新檔案
     const buildTagEl = document.getElementById('appBuildTag');
     if (buildTagEl) buildTagEl.textContent = 'v' + APP_BUILD;
+
+    // 手機／平板：顯示列印固定排版提示（桌面不需要）
+    const mobileTip = document.getElementById('mobilePrintTip');
+    if (mobileTip && shouldUseSafePrintArea()) {
+      mobileTip.style.display = 'block';
+      // 有些手機瀏覽器列印時未必觸發 beforeprint，預先掛上安全邊距模式較穩妥
+      document.body.classList.add('print-safe');
+      applyDynamicPageSize();
+    }
 
     // 初始化所有報告的動態臨床觀察與評估工具多選區塊
     initDynamicObsToolHosts();
