@@ -4899,7 +4899,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-F';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
+  const APP_BUILD = '2026-12-12-G';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -5981,6 +5981,15 @@
     renumberMpItems();
   }
 
+  /* 月報「職能領域」預設文字（新增空白病歷時用來還原，避免殘留上一個個案的自訂項目） */
+  var MP_AREA_DEFAULTS = null;
+  function captureMpAreaDefaults() {
+    if (MP_AREA_DEFAULTS) return;
+    var t = document.querySelector('#monthly-pages-container .mp-area-text');
+    var d = document.querySelector('#monthly-pages-container input.mp-area-data');
+    if (t && d) MP_AREA_DEFAULTS = { text: t.innerHTML, data: d.value };
+  }
+
   function closeMpAreaPickers(except) {
     document.querySelectorAll('.mp-area-pop').forEach(function (p) {
       if (p !== except) p.hidden = true;
@@ -6356,6 +6365,11 @@
       // 儲存主要可編輯文字區 (排除 .obs-val 與 .sync-freq 以防動態增減項目時索引錯位)
       const editables = Array.from(secEl.querySelectorAll('.editable-area')).map(el => el.innerHTML);
 
+      // 月報矩陣：治療記錄格（.mp-caret）同「職能領域」文字都唔屬 .editable-area，要獨立保存，
+      // 否則存檔／重載之後記錄會唔見（曾出現「刪除殘留內容後上一頁資料一齊消失」）
+      const mpCarets = Array.from(secEl.querySelectorAll('.mp-caret')).map(el => el.innerHTML);
+      const mpAreaTexts = Array.from(secEl.querySelectorAll('.mp-area-text')).map(el => el.innerHTML);
+
       // 儲存治療頻率文字
       const freqs = Array.from(secEl.querySelectorAll('.sync-freq')).map(el => el.innerHTML);
 
@@ -6388,7 +6402,7 @@
         });
       }
 
-      sections[secKey] = { obsChecked, toolsChecked, obsValues, editables, freqs, inputs, selects, multiSelects, chks, toolResults };
+      sections[secKey] = { obsChecked, toolsChecked, obsValues, editables, mpCarets, mpAreaTexts, freqs, inputs, selects, multiSelects, chks, toolResults };
     });
 
     const activeBtn = document.querySelector('.tab-btn.active');
@@ -6473,6 +6487,18 @@
         if (Array.isArray(sData.editables)) {
           secEl.querySelectorAll('.editable-area').forEach((el, idx) => {
             if (sData.editables[idx] !== undefined) el.innerHTML = repairPercentMojibake(sData.editables[idx]);
+          });
+        }
+
+        // 3b. 還原月報治療記錄格（.mp-caret）與職能領域文字
+        if (Array.isArray(sData.mpCarets)) {
+          secEl.querySelectorAll('.mp-caret').forEach((el, idx) => {
+            if (sData.mpCarets[idx] !== undefined) el.innerHTML = repairPercentMojibake(sData.mpCarets[idx]);
+          });
+        }
+        if (Array.isArray(sData.mpAreaTexts)) {
+          secEl.querySelectorAll('.mp-area-text').forEach((el, idx) => {
+            if (sData.mpAreaTexts[idx] !== undefined) el.innerHTML = sData.mpAreaTexts[idx];
           });
         }
 
@@ -6645,6 +6671,19 @@
 
     document.querySelectorAll('.chk-item').forEach(chk => chk.classList.remove('checked'));
     resetAllToolAnalysis();
+
+    // 月報矩陣：清空治療記錄格、職能領域回預設、日期欄內部 ISO 值一併清掉（否則會殘留上一個個案）
+    captureMpAreaDefaults();
+    document.querySelectorAll('.mp-caret').forEach(c => { c.innerHTML = ''; });
+    document.querySelectorAll('.mp-area-text').forEach(el => {
+      if (MP_AREA_DEFAULTS) el.innerHTML = MP_AREA_DEFAULTS.text;
+    });
+    document.querySelectorAll('input.mp-area-data').forEach(el => {
+      if (MP_AREA_DEFAULTS) el.value = MP_AREA_DEFAULTS.data;
+    });
+    document.querySelectorAll('.df-text').forEach(inp => { inp.dataset.iso = ''; });
+    document.querySelectorAll('.mp-area-pop').forEach(p => { p.hidden = true; });
+    renumberMpItems();
 
     const todayStr = getLocalTodayStr();
     document.querySelectorAll('.default-today').forEach(inp => {
@@ -7511,6 +7550,7 @@
     fitAllPagesToScreen();
     initEmptyDateInputs();
     initDatePickers();
+    captureMpAreaDefaults();
     initMpItems();
     refitAllText();
     var fitTimer = null;
