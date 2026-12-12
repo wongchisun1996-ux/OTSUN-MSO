@@ -1492,13 +1492,14 @@
        打印機印唔到紙邊，所以輸出框直接做成「A4 減去打印機邊界」：
        月報 297×178mm、日報 210×260mm。輸出框高度細過可列印高度，
        Safari 就冇位可以再分頁；框內所有格高、字級、行高仍然係固定 mm／pt。 */
-    body.print-safe .a4-page.mp-page {
+    body.print-safe .a4-page.mp-page,
+    body.print-safe-mp .a4-page.mp-page {
       width: 297mm !important;
       min-width: 297mm !important;
       max-width: 297mm !important;
-      height: 178mm !important;
+      height: var(--ps-frame-h, 178mm) !important;
       min-height: 0 !important;
-      max-height: 178mm !important;
+      max-height: var(--ps-frame-h, 178mm) !important;
       padding: 0 !important;
       margin: 0 !important;
       overflow: hidden !important;
@@ -1508,17 +1509,19 @@
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
-    body.print-safe .a4-page.mp-page .page-inner .mp-footer {
-      bottom: 8mm !important;   /* 備註上移，避免貼住簽署行／被裁 */
+    body.print-safe .a4-page.mp-page .page-inner .mp-footer,
+    body.print-safe-mp .a4-page.mp-page .page-inner .mp-footer {
+      bottom: var(--ps-pad-y, 6.5mm) !important;   /* 備註上移，避免貼住簽署行／被裁 */
     }
-    body.print-safe .a4-page.mp-page .page-inner {
+    body.print-safe .a4-page.mp-page .page-inner,
+    body.print-safe-mp .a4-page.mp-page .page-inner {
       position: absolute !important;
       left: 0 !important;
       top: 2mm !important;
       width: 297mm !important;
       height: 210mm !important;
       box-sizing: border-box !important;
-      padding: 6.5mm 4mm 0 4mm !important;
+      padding: var(--ps-pad-y, 6.5mm) var(--ps-pad-x, 4mm) 0 var(--ps-pad-x, 4mm) !important;
       transform: scale(var(--print-safe-zoom, 0.84)) !important;
       transform-origin: top center !important;
     }
@@ -1550,6 +1553,7 @@
       transform-origin: top center !important;
     }
     body.print-safe #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page,
+    body.print-safe-mp #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page,
     body.print-safe #daily-pages-container .a4-responsive-wrapper:last-child .a4-page,
     body.print-safe #daily-pages-container .a4-responsive-wrapper:last-child .a4-page.d2-page {
       page-break-after: auto !important;
@@ -4974,7 +4978,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-M';   // 邊界收窄至 24/17mm，表格更滿版；續頁會徽自動補回
+  const APP_BUILD = '2026-12-12-N';   // 月報固定頁框：一頁一張紙（1/2/3 頁 → 1/2/3 張）
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -6309,6 +6313,8 @@
     try { refitAllText(); } catch (e) { /* 縮字失敗不影響列印 */ }
     const safeMode = shouldUseSafePrintArea();
     document.body.classList.toggle('print-safe', safeMode);
+    // 月報一律固定頁框（手機／平板才縮進安全邊界；桌面本身已是一張一紙，維持 1:1）
+    document.body.classList.toggle('print-safe-mp', safeMode);
     const activeSec = document.querySelector('.doc-section.active');
     if (mode === 'auto') {
       ensureInnerTableTheads();
@@ -6442,14 +6448,27 @@
 
   function applySafePrintScale(activeSection) {
     if (!activeSection) return;
+    const mobile = shouldUseSafePrintArea();
     activeSection.querySelectorAll('.a4-page').forEach(page => {
       const base = parseFloat(page.style.getPropertyValue('--print-zoom')) || 1;
-      // AirPrint 不可列印邊界收窄至左右各 24mm、上下各 17mm（表格更貼近滿版，仍留安全餘量）
       const landscape = page.classList.contains('mp-page');
+      // 日報（直向）只在手機／平板用安全框；桌面沿用範本 1:1
+      if (!landscape && !mobile) {
+        page.style.removeProperty('--print-safe-zoom');
+        return;
+      }
       const wmm = landscape ? 297 : 210;
       const hmm = landscape ? 210 : 297;
-      const safeW = Math.max(0.5, (wmm - 48) / wmm);
-      const safeH = Math.max(0.5, (hmm - 34) / hmm);
+      // 月報：手機留 24mm／17mm，桌面留 12mm／8mm（桌面機邊界細，可用更滿版）
+      const insetX = landscape ? (mobile ? 24 : 12) : 24;
+      const insetY = landscape ? (mobile ? 17 : 8) : 17;
+      if (landscape) {
+        page.style.setProperty('--ps-frame-h', (210 - insetY * 2) + 'mm');
+        page.style.setProperty('--ps-pad-y', (mobile ? 6.5 : 9) + 'mm');
+        page.style.setProperty('--ps-pad-x', (mobile ? 4 : 8) + 'mm');
+      }
+      const safeW = Math.max(0.5, (wmm - insetX * 2) / wmm);
+      const safeH = Math.max(0.5, (hmm - insetY * 2) / hmm);
       const scale = Math.min(0.95, base, safeW, safeH);
       page.style.setProperty('--print-safe-zoom', scale.toFixed(4));
     });
@@ -6465,6 +6484,7 @@
   window.addEventListener('afterprint', () => {
     resetPrintTransforms();
     document.body.classList.remove('print-safe');
+    document.body.classList.remove('print-safe-mp');
     restorePrintTitle();
     const dynStyle = document.getElementById('dynPageSizeStyle');
     if (dynStyle) dynStyle.textContent = '';
@@ -7674,6 +7694,7 @@
       mobileTip.style.display = 'block';
       // 有些手機瀏覽器列印時未必觸發 beforeprint，預先掛上安全邊距模式較穩妥
       document.body.classList.add('print-safe');
+      document.body.classList.add('print-safe-mp');
       applyDynamicPageSize();
     }
 
