@@ -577,14 +577,16 @@
     flex-direction: column;
     justify-content: flex-start;
   }
-  tr.d2-body-a .d2-body-flex { min-height: 54.2mm; }
-  tr.d2-body-b .d2-body-flex { min-height: 53.4mm; }
-  tr.d2-body-c .d2-body-flex { min-height: 58mm; }
+  /* 內文區改固定高度：字多時由 JS 自動縮字，唔會撐高表格導致跨頁 */
+  tr.d2-body-a .d2-body-flex { height: 54.2mm; overflow: hidden; }
+  tr.d2-body-b .d2-body-flex { height: 53.4mm; overflow: hidden; }
+  tr.d2-body-c .d2-body-flex { height: 58mm; overflow: hidden; }
   .d2-body-flex .d2-lab { flex: 0 0 auto; }
   .d2-body-flex .editable-area.d2-area {
     flex: 0 1 auto;
     min-height: 6.6mm;
     margin: 0;
+    overflow: hidden;
   }
 
   table.d2-table .editable-area.d2-area {
@@ -735,7 +737,7 @@
   }
 
   table.mp-table td.mp-area { position: relative; }
-  .mp-area-text { white-space: pre-line; }
+  .mp-area-text { white-space: pre-line; max-height: 57.5mm; overflow: hidden; }
   .mp-area-btn {
     position: absolute; right: 0.6mm; top: 0.6mm;
     font-size: 8pt; line-height: 1.3; padding: 0 1.2mm;
@@ -768,6 +770,11 @@
 
   table.mp-table tr.mp-advice td { height: 55mm; }
   table.mp-table tr.mp-advice td.mp-advice-cell { vertical-align: top; }
+  /* 建議格固定可寫面積（49mm 高），字多時自動縮字，避免列印跨頁 */
+  .editable-area.mp-advice-cell { height: 49mm; overflow: hidden; }
+  /* 縮到最小字仍放唔落：畫面提示（列印時隱藏） */
+  .editable-area.fit-overflow { box-shadow: inset 0 0 0 1.5px #ef4444; }
+  table.mp-table tr.mp-advice td.fit-overflow { background: #fff1f1; }
   table.mp-table td.mp-advice-lab { vertical-align: middle; font-size: 12pt; }
 
   table.mp-table tr.mp-sign td { height: 9mm; }
@@ -1337,6 +1344,23 @@
       max-height: none !important;
       overflow: visible !important;
     }
+
+    /* 日報／月報：內文框維持固定尺寸，靠自動縮字塞入，唔會撐高表格而跨頁 */
+    .editable-area.fit-overflow { box-shadow: none !important; }
+    table.mp-table tr.mp-advice td.fit-overflow { background: transparent !important; }
+    .a4-page.mp-page .editable-area.mp-advice-cell {
+      height: 49mm !important;
+      min-height: 0 !important;
+      max-height: 49mm !important;
+      overflow: hidden !important;
+    }
+    .a4-page.mp-page .mp-area-text {
+      max-height: 57.5mm !important;
+      overflow: hidden !important;
+    }
+    .a4-page.d2-page tr.d2-body-a .d2-body-flex { height: 54.2mm !important; overflow: hidden !important; }
+    .a4-page.d2-page tr.d2-body-b .d2-body-flex { height: 53.4mm !important; overflow: hidden !important; }
+    .a4-page.d2-page tr.d2-body-c .d2-body-flex { height: 58mm !important; overflow: hidden !important; }
 
     .report-stack {
       max-width: 100% !important;
@@ -2645,12 +2669,12 @@
           </tr>
           <tr class="mp-advice">
             <td colspan="2" class="mp-advice-lab">建議</td>
-            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true" style="min-height:50mm;"></div></td>
-            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true" style="min-height:50mm;"></div></td>
-            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true" style="min-height:50mm;"></div></td>
-            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true" style="min-height:50mm;"></div></td>
-            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true" style="min-height:50mm;"></div></td>
-            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true" style="min-height:50mm;"></div></td>
+            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true"></div></td>
+            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true"></div></td>
+            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true"></div></td>
+            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true"></div></td>
+            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true"></div></td>
+            <td class="mp-advice-cell"><div class="editable-area mp-advice-cell" contenteditable="true"></div></td>
           </tr>
           <tr class="mp-sign">
             <td colspan="2" class="mp-advice-lab" style="font-size:12pt;">治療師簽署</td>
@@ -4860,7 +4884,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-11-D';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
+  const APP_BUILD = '2026-12-12-C';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -5517,6 +5541,63 @@
     });
   }
 
+  /* ================= 內文自動縮字（避免列印表格跨頁） ================= */
+  var FIT_GUARD = 40;
+
+  function fitTextToFixedBox(el, maxPt, minPt) {
+    if (!el) return;
+    var max = maxPt, min = minPt;
+    el.style.fontSize = max + 'pt';
+    var n = 0;
+    while (el.scrollHeight > el.clientHeight + 1 && max > min && n < FIT_GUARD) {
+      max = Math.max(min, Math.round((max - 0.5) * 10) / 10);
+      el.style.fontSize = max + 'pt';
+      n++;
+    }
+    el.dataset.fitSize = max;
+    if (el.scrollHeight > el.clientHeight + 1) el.classList.add('fit-overflow');
+    else el.classList.remove('fit-overflow');
+    var cell = el.closest ? el.closest('td.mp-advice-cell') : null;
+    if (cell) {
+      if (el.scrollHeight > el.clientHeight + 1) cell.classList.add('fit-overflow');
+      else cell.classList.remove('fit-overflow');
+    }
+  }
+
+  function fitMonthlyAdviceCells() {
+    document.querySelectorAll('#sec-monthly .editable-area.mp-advice-cell').forEach(function (el) {
+      fitTextToFixedBox(el, 12, 6);
+    });
+    document.querySelectorAll('#sec-monthly .mp-area-text').forEach(function (el) {
+      el.style.fontSize = '';
+      if (el.scrollHeight > el.clientHeight + 1) fitTextToFixedBox(el, 10, 6);
+    });
+  }
+
+  function fitDailyBodyRows() {
+    var areas = Array.prototype.slice.call(document.querySelectorAll('#sec-daily .editable-area.d2-area'));
+    if (!areas.length) return;
+    areas.forEach(function (a) { a.style.fontSize = ''; });
+    /* 兩輪：先各自縮，再依最終分配到的格高微調（同月報建議格做法） */
+    for (var pass = 0; pass < 2; pass++) {
+      areas.forEach(function (el) {
+        var base = parseFloat(window.getComputedStyle(el).fontSize) || 16;
+        var min = Math.max(8, base * 0.5);
+        var size = base, n = 0;
+        while (el.scrollHeight > el.clientHeight + 1 && size > min && n < FIT_GUARD) {
+          size = Math.round((size - 0.5) * 10) / 10;
+          el.style.fontSize = size + 'px';
+          n++;
+        }
+        el.dataset.fitSize = size;
+        if (el.scrollHeight > el.clientHeight + 1) el.classList.add('fit-overflow');
+        else el.classList.remove('fit-overflow');
+      });
+    }
+  }
+
+  function refitAllText() { fitDailyBodyRows(); fitMonthlyAdviceCells(); }
+
   /* ================= 日期選擇器（日報／月報，點擊即選） ================= */
   var DF_WEEK = ['日', '一', '二', '三', '四', '五', '六'];
   var dfPop = null, dfCb = null, dfCurY = 0, dfCurM = 0;
@@ -5930,6 +6011,7 @@
     wrap.querySelector('.mp-page').setAttribute('data-cont', '1');
     container.appendChild(wrap);
     initMpItems();
+    refitAllText();
     renumberMonthlyPages();
     fitAllPagesToScreen();
   }
@@ -6104,6 +6186,7 @@
   }
 
   function preparePrintLayout(mode) {
+    try { refitAllText(); } catch (e) { /* 縮字失敗不影響列印 */ }
     if (mode === 'auto') {
       ensureInnerTableTheads();
       const auto = resolveAutoPrintMode();
@@ -7398,6 +7481,13 @@
     initEmptyDateInputs();
     initDatePickers();
     initMpItems();
+    refitAllText();
+    var fitTimer = null;
+    document.addEventListener('input', function (e) {
+      if (!(e.target.closest && e.target.closest('#sec-daily .d2-body-flex, #sec-monthly .mp-advice-cell, #sec-monthly .mp-area'))) return;
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(refitAllText, 300);
+    });
 
     // 修正舊版多選按鈕已寫入的百分號亂碼（只處理連續 %XX 片段）
     let mojibakeFixed = 0;
@@ -7875,7 +7965,9 @@
         }
         if (!cellsXml) return;
         var trPr = '<w:trPr><w:cantSplit/>';
-        if (maxH > 40) trPr += '<w:trHeight w:val="' + maxH + '" w:hRule="atLeast"/>';
+        /* 日報內文列／月報建議列：固定列高（exact），字多時靠自動縮字，唔會撐高表格而跨頁 */
+        var exactRow = row.classList && (row.classList.contains('d2-body') || row.classList.contains('mp-advice'));
+        if (maxH > 40) trPr += '<w:trHeight w:val="' + maxH + '" w:hRule="' + (exactRow ? 'exact' : 'atLeast') + '"/>';
         trPr += '</w:trPr>';
         xml += '<w:tr>' + trPr + cellsXml + '</w:tr>';
       });
