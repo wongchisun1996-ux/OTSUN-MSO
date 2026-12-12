@@ -5695,7 +5695,36 @@
     }
   }
 
-  function refitAllText() { fitDailyBodyRows(); fitMonthlyAdviceCells(); }
+  function fitReportContentBoxes() {
+    ['#sec-initial', '#sec-followup', '#sec-closing'].forEach(function (secSel) {
+      document.querySelectorAll(secSel + ' tr.content-row > td').forEach(function (td) {
+        td.style.fontSize = '';
+        td.querySelectorAll('.editable-area, .obs-val, .obs-line').forEach(function (sub) {
+          sub.style.fontSize = '';
+        });
+
+        var maxPt = 10;
+        var minPt = 7.5;
+        var size = maxPt;
+        var n = 0;
+
+        while (td.scrollHeight > td.clientHeight + 2 && size > minPt && n < FIT_GUARD) {
+          size = Math.max(minPt, Math.round((size - 0.5) * 10) / 10);
+          td.style.fontSize = size + 'pt';
+          td.querySelectorAll('.editable-area, .obs-val, .obs-line').forEach(function (sub) {
+            sub.style.fontSize = size + 'pt';
+          });
+          n++;
+        }
+      });
+    });
+  }
+
+  function refitAllText() {
+    fitDailyBodyRows();
+    fitMonthlyAdviceCells();
+    fitReportContentBoxes();
+  }
 
   /* ================= 日期選擇器（日報／月報，點擊即選） ================= */
   var DF_WEEK = ['日', '一', '二', '三', '四', '五', '六'];
@@ -6313,7 +6342,7 @@
       return { mode: 'fit-single', needed: 1, zoom: 1 };
     }
     const needed = measureSinglePageScale();
-    if (needed >= 0.9) return { mode: 'fit-single', needed, zoom: Math.min(1, Math.max(0.9, needed)) };
+    if (needed >= 0.78) return { mode: 'fit-single', needed, zoom: Math.min(1, Math.max(0.78, needed)) };
     return { mode: 'multi-page', needed, zoom: 1 };
   }
 
@@ -6332,7 +6361,7 @@
       changePrintModeClassOnly(auto.mode);
       resetPrintTransforms();
       if (auto.mode === 'fit-single' && auto.needed < 0.999 && activeId !== 'sec-monthly' && activeId !== 'sec-daily') {
-        applySinglePageScale(0.9);
+        applySinglePageScale(0.78);
       }
       if (safeMode) applySafePrintScale(activeSec);
       return { needed: auto.needed, resolved: auto.mode };
@@ -6701,6 +6730,7 @@
 
     /* 舊存檔可能存 ISO 日期（2026-12-11），統一轉成中文字樣 */
     normalizeDateFields(document);
+    if (typeof refitAllText === 'function') refitAllText();
     fitAllPagesToScreen();
   }
 
@@ -7715,7 +7745,7 @@
     refitAllText();
     var fitTimer = null;
     document.addEventListener('input', function (e) {
-      if (!(e.target.closest && e.target.closest('#sec-daily .d2-body-flex, #sec-monthly .mp-advice-cell, #sec-monthly .mp-area'))) return;
+      if (!(e.target.closest && e.target.closest('#sec-daily .d2-body-flex, #sec-monthly .mp-advice-cell, #sec-monthly .mp-area, #sec-initial tr.content-row, #sec-followup tr.content-row, #sec-closing tr.content-row'))) return;
       clearTimeout(fitTimer);
       fitTimer = setTimeout(refitAllText, 300);
     });
