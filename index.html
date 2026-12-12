@@ -5,16 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <title>澳門特殊奧運會 — 治療部病歷及報告系統 (跨裝置響應式 &amp; A4自動列印版)</title>
 <style>
-  @page {
-    size: A4 portrait;
-    margin: 0;
-  }
-
-  @page monthlyLandscape {
-    size: A4 landscape;
-    margin: 0;
-  }
-
 
   :root {
     --ui-bg: #eef2f6;
@@ -674,28 +664,20 @@
     input.d2-date::placeholder { color: transparent !important; }
   }
 
-  /* ================= 月報（對照《MSO-日報.docx》範本版面，A4 橫向 297mm × 210mm 固定單頁） ================= */
+  /* ================= 月報（對照《MSO-日報.docx》範本版面，A4 橫向） ================= */
   .a4-page.mp-page {
     width: 297mm;
     min-width: 297mm;
-    max-width: 297mm;
-    height: 210mm;
     min-height: 210mm;
-    max-height: 210mm;
     padding: 11mm 10mm 2mm 10mm;
     justify-content: flex-start;
-    overflow: hidden;
   }
 
   .mp-inner {
     display: flex;
     flex-direction: column;
     position: relative;
-    width: 277mm;
-    height: 197mm;
-    min-height: 197mm;
-    max-height: 197mm;
-    overflow: hidden;
+    min-height: calc(210mm - 13.5mm);
     font-family: var(--doc-font);
     color: #000000;
   }
@@ -731,9 +713,6 @@
     padding: 0.5mm 1mm;
     vertical-align: middle;
     text-align: center;
-    overflow: hidden;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
   }
 
   table.mp-table tr.mp-head-row td { font-size: 11pt; height: 9mm; }
@@ -778,15 +757,12 @@
   }
   .mp-item-no { display: inline-block; width: 4.4mm; font-size: 10pt; }
   input.mp-item-in {
-    width: calc(100% - 4.6mm); max-width: calc(100% - 4.6mm); min-width: 0;
-    border: none; background: transparent;
+    width: calc(100% - 4.6mm); border: none; background: transparent;
     font-family: inherit; font-size: 10pt; color: #000; padding: 0;
-    overflow: hidden; text-overflow: clip;
   }
 
-  table.mp-table tr.mp-row { height: 8.6mm; }
-  table.mp-table tr.mp-row td { height: 8.6mm; max-height: 8.6mm; overflow: hidden; }
-  table.mp-table .editable-area.mp-caret { min-height: 0; height: 6.4mm; max-height: 6.4mm; overflow: hidden; }
+  table.mp-table tr.mp-row td { height: 8.6mm; }
+  table.mp-table .editable-area.mp-caret { min-height: 0; }
 
   table.mp-table tr.mp-advice td { height: 55mm; }
   table.mp-table tr.mp-advice td.mp-advice-cell { vertical-align: top; }
@@ -1219,6 +1195,11 @@
   }
 
   /* ================= 列印專用 CSS (仿網頁版 OneDrive 原生 PDF 向量列印體驗) ================= */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
   @media print {
     html, body {
       width: auto !important;
@@ -1296,56 +1277,11 @@
       line-height: 1.15 !important;
     }
     .a4-page.mp-page {
-      page: monthlyLandscape;
-      width: 297mm !important;
-      min-width: 297mm !important;
-      max-width: 297mm !important;
-      height: 210mm !important;
-      min-height: 210mm !important;
-      max-height: 210mm !important;
       padding: 11mm 10mm 2mm 10mm !important;
-      margin: 0 !important;
-      overflow: hidden !important;
-      box-sizing: border-box !important;
-      page-break-inside: avoid !important;
-      break-inside: avoid !important;
-      page-break-after: always !important;
-      break-after: page !important;
     }
-    .a4-page.mp-page .page-inner.mp-inner {
-      width: 277mm !important;
-      height: 197mm !important;
-      min-height: 197mm !important;
-      max-height: 197mm !important;
-      overflow: hidden !important;
-    }
-    /* 月報矩陣格內不要被全域 .editable-area 最小高度撐高，嚴格固定欄寬與列高 */
-    .a4-page.mp-page table.mp-table {
-      width: 277mm !important;
-      table-layout: fixed !important;
-    }
-    .a4-page.mp-page table.mp-table tr.mp-head-row td { height: 9mm !important; max-height: 9mm !important; }
-    .a4-page.mp-page table.mp-table tr.mp-head-row.mp-day-row td { height: 7.7mm !important; max-height: 7.7mm !important; }
-    .a4-page.mp-page table.mp-table tr.mp-row td {
-      height: 8.6mm !important;
-      max-height: 8.6mm !important;
-      overflow: hidden !important;
-    }
-    .a4-page.mp-page table.mp-table tr.mp-advice td {
-      height: 55mm !important;
-      max-height: 55mm !important;
-      overflow: hidden !important;
-    }
-    .a4-page.mp-page table.mp-table tr.mp-sign td {
-      height: 9mm !important;
-      max-height: 9mm !important;
-      overflow: hidden !important;
-    }
+    /* 月報矩陣格內不要被全域 .editable-area 最小高度撐高 */
     table.mp-table .editable-area.mp-caret {
       min-height: 0 !important;
-      height: 6.4mm !important;
-      max-height: 6.4mm !important;
-      overflow: hidden !important;
     }
     .a4-page.mp-page .mp-area-btn,
     .a4-page.mp-page .mp-area-pop { display: none !important; }
@@ -1364,7 +1300,7 @@
 
     body.print-fit-single .a4-page:last-of-type,
     body.print-fit-single #daily-pages-container .a4-responsive-wrapper:last-child .a4-page,
-    #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page.mp-page {
+         #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page {
       page-break-after: auto !important;
       break-after: auto !important;
     }
@@ -1378,7 +1314,7 @@
 
     body.print-multi-page .a4-page:last-of-type,
     body.print-multi-page #daily-pages-container .a4-responsive-wrapper:last-child .a4-page,
-    #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page.mp-page {
+         #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page {
       page-break-after: auto !important;
       break-after: auto !important;
     }
@@ -1392,7 +1328,7 @@
 
     body.print-auto .a4-page:last-of-type,
     body.print-auto #daily-pages-container .a4-responsive-wrapper:last-child .a4-page,
-    #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page.mp-page {
+         #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page {
       page-break-after: auto !important;
       break-after: auto !important;
     }
@@ -1544,78 +1480,87 @@
 
     .editable-area:empty::before { content: "" !important; }
 
-    /* ===== 手機／AirPrint 安全邊距模式 =====
-       打印機本身有 5～7mm 不可列印邊界，若用滿版 210/297mm 排版，
-       內容會超出可列印範圍而被切斷或逼出多一頁。AirPrint 的可用區域約為紙張的 83%，
-       故此模式直接把整頁等比縮至 0.82，令每一張 a4-page 固定只印一版、免手動調縮放。 */
-    /* ===== 固定頁面模式（手機／AirPrint） =====
-       打印機印唔到紙邊，所以輸出框直接做成「A4 減去打印機邊界」：
-       月報 297×178mm、日報 210×260mm。輸出框高度細過可列印高度，
-       Safari 就冇位可以再分頁；框內所有格高、字級、行高仍然係固定 mm／pt。 */
-    body.print-safe .a4-page.mp-page,
-    body.print-safe-mp .a4-page.mp-page {
+    /* ===== 精準貼邊滿版保真列印（桌面 / 手機 / iPad AirPrint 一致） =====
+       以 zoom 縮放排版盒模型（而非 CSS transform），確保紙張實際佔位與縮放後尺寸完全一致，
+       邊界極窄（僅留約 4~5mm 硬體安全邊距），既不會浪費四周留白，也不會誤觸第二頁分頁。 */
+    .a4-page.mp-page {
       width: 297mm !important;
       min-width: 297mm !important;
       max-width: 297mm !important;
-      height: var(--ps-frame-h, 178mm) !important;
-      min-height: 0 !important;
-      max-height: var(--ps-frame-h, 178mm) !important;
-      padding: 0 !important;
-      margin: 0 !important;
+      height: 209.2mm !important;
+      min-height: 209.2mm !important;
+      max-height: 209.2mm !important;
+      padding: 6mm 7mm 3mm 7mm !important;
+      margin: 0 auto !important;
       overflow: hidden !important;
-      zoom: 1 !important;
-      transform: none !important;
       position: relative !important;
+      box-sizing: border-box !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      zoom: var(--mp-print-zoom, 1) !important;
     }
-    body.print-safe .a4-page.mp-page .page-inner .mp-footer,
-    body.print-safe-mp .a4-page.mp-page .page-inner .mp-footer {
-      bottom: var(--ps-pad-y, 6.5mm) !important;   /* 備註上移，避免貼住簽署行／被裁 */
+    .a4-page.mp-page .mp-inner {
+      min-height: 199mm !important;
+      height: 199mm !important;
     }
-    body.print-safe .a4-page.mp-page .page-inner,
-    body.print-safe-mp .a4-page.mp-page .page-inner {
-      position: absolute !important;
-      left: 0 !important;
-      top: 2mm !important;
-      width: 297mm !important;
-      height: 210mm !important;
-      box-sizing: border-box !important;
-      padding: var(--ps-pad-y, 6.5mm) var(--ps-pad-x, 4mm) 0 var(--ps-pad-x, 4mm) !important;
-      transform: scale(var(--print-safe-zoom, 0.84)) !important;
-      transform-origin: top center !important;
+    .a4-page.mp-page .mp-head {
+      padding-top: 2mm !important;
+      grid-template-columns: 46mm 64mm 62mm 1fr !important;
     }
-    body.print-safe .a4-page.d2-page {
+    .a4-page.mp-page .mp-logo {
+      margin: -1mm 0 2mm 0 !important;
+    }
+    .a4-page.mp-page .mp-footer {
+      bottom: 1.5mm !important;
+    }
+    body.print-safe .a4-page.mp-page,
+    body.print-safe-mp .a4-page.mp-page {
+      zoom: var(--print-safe-zoom, 0.945) !important;
+    }
+
+    /* 日報 A4 直向：精準貼邊單頁保真 */
+    .a4-page.d2-page {
       width: 210mm !important;
       min-width: 210mm !important;
       max-width: 210mm !important;
-      height: 260mm !important;
-      min-height: 0 !important;
-      max-height: 260mm !important;
-      padding: 0 !important;
-      margin: 0 !important;
+      height: 296mm !important;
+      min-height: 296mm !important;
+      max-height: 296mm !important;
+      padding: 6mm 10mm 6mm 10mm !important;
+      margin: 0 auto !important;
       overflow: hidden !important;
-      zoom: 1 !important;
-      transform: none !important;
-      position: relative !important;
+      box-sizing: border-box !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      zoom: var(--d2-print-zoom, 1) !important;
     }
-    body.print-safe .a4-page.d2-page .page-inner {
-      position: absolute !important;
-      left: 0 !important;
-      top: 2mm !important;
-      width: 210mm !important;
-      height: 297mm !important;
+    .a4-page.d2-page table.d2-table {
+      width: 100% !important;
+    }
+    body.print-safe .a4-page.d2-page {
+      zoom: var(--print-safe-zoom, 0.94) !important;
+    }
+
+    /* 初評 / 跟進 / 結案報告：窄邊距貼邊排版 */
+    #sec-initial .a4-page,
+    #sec-followup .a4-page,
+    #sec-closing .a4-page {
+      padding: 6mm 9mm 6mm 9mm !important;
       box-sizing: border-box !important;
-      padding: 7.8mm 18mm 9mm 18mm !important;
-      transform: scale(var(--print-safe-zoom, 0.73)) !important;
-      transform-origin: top center !important;
     }
-    body.print-safe #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page,
-    body.print-safe-mp #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page,
-    body.print-safe #daily-pages-container .a4-responsive-wrapper:last-child .a4-page,
-    body.print-safe #daily-pages-container .a4-responsive-wrapper:last-child .a4-page.d2-page {
+    body.print-safe #sec-initial .a4-page,
+    body.print-safe #sec-followup .a4-page,
+    body.print-safe #sec-closing .a4-page {
+      zoom: calc(var(--print-zoom, 1) * 0.96) !important;
+    }
+
+    #monthly-pages-container .a4-responsive-wrapper:last-child .a4-page,
+    #daily-pages-container .a4-responsive-wrapper:last-child .a4-page,
+    #daily-pages-container .a4-responsive-wrapper:last-child .a4-page.d2-page {
       page-break-after: auto !important;
       break-after: auto !important;
     }
@@ -5908,6 +5853,7 @@
 
   // ================= 分頁切換 =================
   function switchTab(tabId, btnEl) {
+    if (typeof applyDynamicPageSize === 'function') applyDynamicPageSize();
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btnEl.classList.add('active');
 
@@ -6254,10 +6200,12 @@
       p.style.transform = 'none';
       p.style.removeProperty('--print-zoom');
       p.style.removeProperty('--print-safe-zoom');
+      p.style.removeProperty('--mp-print-zoom');
+      p.style.removeProperty('--d2-print-zoom');
       const inner = p.querySelector('.page-inner');
       if (inner) {
         inner.style.transform = 'none';
-        inner.style.width = p.classList.contains('mp-page') ? '277mm' : '100%';
+        inner.style.width = '100%';
       }
     });
   }
@@ -6267,8 +6215,8 @@
     const activeSection = document.querySelector('.doc-section.active');
     if (!activeSection) return minScale;
 
-    // 暫時套用列印展開狀態量測真實內容高度（10mm 上下邊界後 A4 可用高度約 277mm ≈ 1046px）
-    const printableHeightPx = 1042;
+    // 貼邊窄邊距（上下 6mm 後可用高度約 285mm ≈ 1077px）
+    const printableHeightPx = 1072;
     activeSection.querySelectorAll('.a4-page').forEach(page => {
       const inner = page.querySelector('.page-inner');
       const footer = page.querySelector('.doc-footer');
@@ -6282,7 +6230,7 @@
         b.style.height = 'auto';
       });
 
-      const footerH = footer ? (footer.offsetHeight + 10) : 26;
+      const footerH = footer ? (footer.offsetHeight + 8) : 24;
       const totalNeededH = inner.scrollHeight + footerH;
 
       boxes.forEach((b, i) => {
@@ -6299,7 +6247,7 @@
   function applySinglePageScale(minScaleAllowed) {
     const activeSection = document.querySelector('.doc-section.active');
     if (!activeSection) return;
-    const printableHeightPx = 1042;
+    const printableHeightPx = 1072;
 
     activeSection.querySelectorAll('.a4-page').forEach(page => {
       const inner = page.querySelector('.page-inner');
@@ -6313,7 +6261,7 @@
         b.style.height = 'auto';
       });
 
-      const footerH = footer ? (footer.offsetHeight + 10) : 26;
+      const footerH = footer ? (footer.offsetHeight + 8) : 24;
       const totalNeededH = inner.scrollHeight + footerH;
 
       boxes.forEach((b, i) => {
@@ -6359,11 +6307,12 @@
 
   // 「自動」模式：內容放得落一頁就單頁輸出，唔夠位就自然分頁（似 Word 排版），唔再彈確認框
   function resolveAutoPrintMode() {
-    // 月報是橫向矩陣表，一頁一張，不做事前縮放
     const activeId = (document.querySelector('.doc-section.active') || {}).id || '';
-    if (activeId === 'sec-monthly') return { mode: 'multi-page', needed: 1, zoom: 1 };
+    // 月報與日報固定一頁一張保真版面
+    if (activeId === 'sec-monthly' || activeId === 'sec-daily') {
+      return { mode: 'fit-single', needed: 1, zoom: 1 };
+    }
     const needed = measureSinglePageScale();
-    // needed 為「內容高度 / 一頁可用高度」（螢幕量測，比實際列印略保守）
     if (needed >= 0.9) return { mode: 'fit-single', needed, zoom: Math.min(1, Math.max(0.9, needed)) };
     return { mode: 'multi-page', needed, zoom: 1 };
   }
@@ -6373,15 +6322,16 @@
     try { refitAllText(); } catch (e) { /* 縮字失敗不影響列印 */ }
     const safeMode = shouldUseSafePrintArea();
     document.body.classList.toggle('print-safe', safeMode);
-    // 月報一律固定頁框（手機／平板才縮進安全邊界；桌面本身已是一張一紙，維持 1:1）
     document.body.classList.toggle('print-safe-mp', safeMode);
     const activeSec = document.querySelector('.doc-section.active');
+    const activeId = activeSec ? activeSec.id : '';
+
     if (mode === 'auto') {
       ensureInnerTableTheads();
       const auto = resolveAutoPrintMode();
       changePrintModeClassOnly(auto.mode);
       resetPrintTransforms();
-      if (auto.mode === 'fit-single' && auto.needed < 0.999) {
+      if (auto.mode === 'fit-single' && auto.needed < 0.999 && activeId !== 'sec-monthly' && activeId !== 'sec-daily') {
         applySinglePageScale(0.9);
       }
       if (safeMode) applySafePrintScale(activeSec);
@@ -6393,6 +6343,10 @@
       return { needed: 1, resolved: mode };
     }
     ensureInnerTableTheads();
+    if (activeId === 'sec-monthly' || activeId === 'sec-daily') {
+      if (safeMode) applySafePrintScale(activeSec);
+      return { needed: 1, resolved: 'fit-single' };
+    }
     const needed = measureSinglePageScale();
     if (needed >= 0.68) applySinglePageScale(0.65);
     if (safeMode) applySafePrintScale(activeSec);
@@ -6431,7 +6385,6 @@
     applyDynamicPageSize();
 
     if (mode === 'auto') {
-      // 自動模式：不彈確認，唔硬縮，唔夠位就自然分頁，同 Word 一樣
       setDynamicPrintTitle();
       preparePrintLayout('auto');
       setTimeout(() => { window.print(); }, 60);
@@ -6459,11 +6412,11 @@
     }, 60);
   }
 
-  // 依目前分頁動態設定列印紙張（月報要 A4 橫向、日報要範本邊距）
-  // 手機／平板（AirPrint）要預留打印機不可列印邊界；桌面瀏覽器沿用滿版，與範本位置 1:1 對齊
+  // 偵測手機／iPad（包含 iPadOS 13+ 桌面模式 MacIntel + 多點觸控）
   function shouldUseSafePrintArea() {
     const ua = navigator.userAgent || '';
-    return /iPhone|iPad|iPod|Android|Mobile Safari/i.test(ua);
+    const isTouchMac = /Macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
+    return /iPhone|iPad|iPod|Android|Mobile Safari/i.test(ua) || isTouchMac;
   }
 
   function applyDynamicPageSize() {
@@ -6474,18 +6427,14 @@
       document.head.appendChild(style);
     }
     const id = (document.querySelector('.doc-section.active') || {}).id || '';
-    // 紙張一律滿版（margin 0）：月報預設 A4 橫版 (297mm × 210mm)，一頁一張固定不跨頁
+    // 一律設 margin: 0 讓內容極限貼近紙張邊界；月報明確指定 A4 landscape
     if (id === 'sec-monthly') {
-      style.textContent = '@page { size: A4 landscape; margin: 0; }';
-    } else if (id === 'sec-daily') {
-      style.textContent = '@page { size: A4 portrait; margin: 0; }';
+      style.textContent = '@page { size: A4 landscape; margin: 0 !important; }';
     } else {
-      style.textContent = '@page { size: A4 portrait; margin: 10mm 15mm 10mm 15mm; }';
+      style.textContent = '@page { size: A4 portrait; margin: 0 !important; }';
     }
   }
 
-  // 安全模式：AirPrint 兩邊各留約 25mm 不可列印邊界，A4 橫向實際可用約 246×171mm，
-  // 即 246/297 ≈ 0.83。頁面原設計為滿版 297×210mm，故統一等比縮至 0.82 一次到位；
   // 舊版建立的續頁可能冇複製到會徽，列印／匯出前補回，避免第二頁缺 logo
   function ensureMonthlyLogos(activeSection) {
     const sec = activeSection || document.getElementById('sec-monthly');
@@ -6499,37 +6448,26 @@
       const inner = p.querySelector('.page-inner');
       if (!inner) return;
       const clone = srcLogo.cloneNode(true);
-      // 會徽一定放喺頁首（head 之前）
       const head = inner.querySelector('.mp-head');
       if (head) inner.insertBefore(clone, head); else inner.insertBefore(clone, inner.firstChild);
     });
   }
 
+  // 手機／iPad AirPrint 僅保留約 4.5mm 實體印表機安全邊距（zoom 0.945），極限貼邊且絕不跨第二頁
   function applySafePrintScale(activeSection) {
     if (!activeSection) return;
     const mobile = shouldUseSafePrintArea();
+    if (!mobile) return;
     activeSection.querySelectorAll('.a4-page').forEach(page => {
-      const base = parseFloat(page.style.getPropertyValue('--print-zoom')) || 1;
       const landscape = page.classList.contains('mp-page');
-      // 日報（直向）只在手機／平板用安全框；桌面沿用範本 1:1
-      if (!landscape && !mobile) {
-        page.style.removeProperty('--print-safe-zoom');
-        return;
-      }
-      const wmm = landscape ? 297 : 210;
-      const hmm = landscape ? 210 : 297;
-      // 月報：手機留 24mm／17mm，桌面留 12mm／8mm（桌面機邊界細，可用更滿版）
-      const insetX = landscape ? (mobile ? 24 : 12) : 24;
-      const insetY = landscape ? (mobile ? 17 : 8) : 17;
+      const isDaily = page.classList.contains('d2-page');
       if (landscape) {
-        page.style.setProperty('--ps-frame-h', (210 - insetY * 2) + 'mm');
-        page.style.setProperty('--ps-pad-y', (mobile ? 6.5 : 9) + 'mm');
-        page.style.setProperty('--ps-pad-x', (mobile ? 4 : 8) + 'mm');
+        page.style.setProperty('--print-safe-zoom', '0.945');
+      } else if (isDaily) {
+        page.style.setProperty('--print-safe-zoom', '0.94');
+      } else {
+        page.style.setProperty('--print-safe-zoom', '0.96');
       }
-      const safeW = Math.max(0.5, (wmm - insetX * 2) / wmm);
-      const safeH = Math.max(0.5, (hmm - insetY * 2) / hmm);
-      const scale = Math.min(0.95, base, safeW, safeH);
-      page.style.setProperty('--print-safe-zoom', scale.toFixed(4));
     });
   }
 
@@ -6545,7 +6483,8 @@
     document.body.classList.remove('print-safe');
     document.body.classList.remove('print-safe-mp');
     restorePrintTitle();
-    applyDynamicPageSize();
+    const dynStyle = document.getElementById('dynPageSizeStyle');
+    if (dynStyle) dynStyle.textContent = '';
     unwrapInnerTableTheads();
     const saved = localStorage.getItem('mso_print_mode') || 'auto';
     changePrintModeClassOnly(saved);
