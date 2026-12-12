@@ -4899,7 +4899,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-E';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
+  const APP_BUILD = '2026-12-12-F';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -6023,15 +6023,9 @@
     });
     wrap.querySelectorAll('.editable-area').forEach(a => { a.innerHTML = ''; });
     wrap.querySelectorAll('.mp-item .editable-area').forEach(a => { a.innerHTML = ''; });
-    // 續頁：刪去「訓練目標及活動／治療日期及時間」表頭列，改為左側留空（同範本第 2 頁）
-    const tbl = wrap.querySelector('table.mp-table');
-    if (tbl && tbl.rows.length) {
-      tbl.rows[0].remove();
-      const dayRow = tbl.rows[0];
-      const blank = document.createElement('td');
-      blank.colSpan = 2;
-      dayRow.insertBefore(blank, dayRow.firstElementChild);
-    }
+    // 續頁：清空所有日期格內容（訓練記錄格 .mp-caret 同建議格一樣要清空，否則前頁內容會重複出現）
+    wrap.querySelectorAll('.mp-caret').forEach(c => { c.innerHTML = ''; });
+    // 續頁保留「訓練目標及活動／治療日期及時間」表頭列（與首頁一致，只係日期留空）
     // 學生姓名、負責治療師、訓練項目、職能領域 → 同前頁一樣
     const nm = wrap.querySelector('.sync-name'); if (nm) nm.value = prevName;
     const th = wrap.querySelector('.sync-therapist'); if (th) th.value = prevTherapist;
