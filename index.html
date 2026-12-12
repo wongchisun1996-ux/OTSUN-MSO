@@ -677,7 +677,7 @@
     display: flex;
     flex-direction: column;
     position: relative;
-    min-height: calc(210mm - 13.5mm);
+    min-height: 0;
     font-family: var(--doc-font);
     color: #000000;
   }
@@ -805,18 +805,18 @@
   }
 
   .mp-footer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 4.7mm;
+    position: static;
+    width: 100%;
+    max-width: 100% !important;
+    margin: 0.8mm 0 0 0 !important;
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     font-size: 9pt;
     line-height: 1.2;
   }
 
-  .mp-footer .mp-page-no { font-size: 9pt; margin-top: 6.7mm; }
+  .mp-footer .mp-page-no { font-size: 9pt; margin-top: 0; }
 
   /* ================= 嵌套評估工具表格 (完整版顯示樣式) ================= */
   table.inner-table {
@@ -1487,8 +1487,8 @@
       width: 297mm !important;
       min-width: 297mm !important;
       max-width: 297mm !important;
-      height: 209.2mm !important;
-      min-height: 209.2mm !important;
+      height: auto !important;
+      min-height: 0 !important;
       max-height: 209.2mm !important;
       padding: 6mm 7mm 3mm 7mm !important;
       margin: 0 auto !important;
@@ -1502,8 +1502,8 @@
       zoom: var(--mp-print-zoom, 1) !important;
     }
     .a4-page.mp-page .mp-inner {
-      min-height: 199mm !important;
-      height: 199mm !important;
+      min-height: 0 !important;
+      height: auto !important;
     }
     .a4-page.mp-page .mp-head {
       padding-top: 2mm !important;
@@ -1513,7 +1513,12 @@
       margin: -1mm 0 2mm 0 !important;
     }
     .a4-page.mp-page .mp-footer {
-      bottom: 1.5mm !important;
+      position: static !important;
+      margin: 0.6mm 0 0 0 !important;
+      align-items: center !important;
+    }
+    .a4-page.mp-page .mp-footer .mp-page-no {
+      margin-top: 0 !important;
     }
     body.print-safe .a4-page.mp-page,
     body.print-safe-mp .a4-page.mp-page {
