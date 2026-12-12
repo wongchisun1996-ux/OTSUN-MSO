@@ -16,7 +16,7 @@
     --ui-primary: #b91c1c;
     --ui-primary-dark: #991b1b;
     --ui-border: #cbd5e1;
-    --doc-font: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Noto Sans TC", sans-serif;
+    --doc-font: "標楷體", "DFKai-SB", "BiauKai", "Kaiti TC", "楷体", "AR PL UKai TW", "AR PL UKai TW MBE", "Noto Serif CJK TC", serif;
   }
 
   * {
@@ -493,7 +493,7 @@
   }
 
   .d2-inner {
-    font-family: "標楷體", "DFKai-SB", "BiauKai", "Kaiti TC", "楷体", serif;
+    font-family: var(--doc-font);
     color: #000000;
   }
 
@@ -682,7 +682,7 @@
     flex-direction: column;
     position: relative;
     min-height: calc(210mm - 13.5mm);
-    font-family: "標楷體", "DFKai-SB", "BiauKai", "Kaiti TC", "楷体", serif;
+    font-family: var(--doc-font);
     color: #000000;
   }
 
@@ -748,7 +748,7 @@
     position: absolute; left: 100%; top: 0; z-index: 40;
     background: #fff; border: 1px solid #999; border-radius: 3px;
     box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 6px 8px; width: 152px;
-    font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; text-align: left;
+    font-family: var(--doc-font); text-align: left;
   }
   .mp-area-pop label {
     display: flex; align-items: center; gap: 4px;
@@ -1263,7 +1263,22 @@
 
     /* 日報／月報：保留頁面自身邊距，令列印與螢幕預覽 1:1 一致 */
     .a4-page.d2-page {
-      padding: 7.8mm 18mm 12.9mm 18mm !important;
+      padding: 7.8mm 18mm 9mm 18mm !important;
+    }
+    /* 標楷體行高比無襯線字體略高，鎖定資訊列高度避免整頁超高（列印才需要） */
+    .a4-page.d2-page table.d2-table tr.d2-meta td {
+      height: 6.5mm !important;
+      padding: 0.3mm 1.4mm !important;
+      line-height: 1.1 !important;
+    }
+    .a4-page.d2-page table.d2-table tr.d2-meta .d2-inline {
+      height: 5.1mm !important;
+      line-height: 1.1 !important;
+      font-size: 12pt !important;
+    }
+    .a4-page.d2-page table.d2-table tr.d2-sign td {
+      height: 9.8mm !important;
+      line-height: 1.15 !important;
     }
     .a4-page.mp-page {
       padding: 11mm 10mm 2mm 10mm !important;
@@ -4884,7 +4899,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-C';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
+  const APP_BUILD = '2026-12-12-E';   // 雲端載入修正版：用嚟核對裝置有冇開到最新檔案
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -5989,8 +6004,17 @@
 
   function addMonthlyPage() {
     const container = document.getElementById('monthly-pages-container');
-    const firstWrap = container.querySelector('.a4-responsive-wrapper');
+    const wraps = Array.from(container.querySelectorAll('.a4-responsive-wrapper'));
+    const firstWrap = wraps[0];
     if (!firstWrap) return;
+    // 續頁沿用前頁（最後一頁）已填的資料
+    const prevWrap = wraps[wraps.length - 1] || firstWrap;
+    const prevName = (prevWrap.querySelector('.sync-name') || {}).value || '';
+    const prevTherapist = (prevWrap.querySelector('.sync-therapist') || {}).value || '';
+    const prevItems = Array.from(prevWrap.querySelectorAll('input.mp-item-in')).map(function (i) { return i.value; });
+    const prevAreaText = Array.from(prevWrap.querySelectorAll('.mp-area-text')).map(function (d) { return d.textContent; });
+    const prevAreaData = Array.from(prevWrap.querySelectorAll('input.mp-area-data')).map(function (i) { return i.value; });
+
     const wrap = firstWrap.cloneNode(true);
     wrap.querySelectorAll('input').forEach(inp => {
       if (inp.classList.contains('mp-area-data')) return;
@@ -6008,6 +6032,19 @@
       blank.colSpan = 2;
       dayRow.insertBefore(blank, dayRow.firstElementChild);
     }
+    // 學生姓名、負責治療師、訓練項目、職能領域 → 同前頁一樣
+    const nm = wrap.querySelector('.sync-name'); if (nm) nm.value = prevName;
+    const th = wrap.querySelector('.sync-therapist'); if (th) th.value = prevTherapist;
+    wrap.querySelectorAll('input.mp-item-in').forEach(function (inp, i) {
+      if (i < prevItems.length) inp.value = prevItems[i];
+    });
+    wrap.querySelectorAll('input.mp-area-data').forEach(function (inp, i) {
+      if (i < prevAreaData.length) inp.value = prevAreaData[i];
+    });
+    wrap.querySelectorAll('.mp-area-text').forEach(function (d, i) {
+      if (i < prevAreaText.length) d.textContent = prevAreaText[i];
+    });
+
     wrap.querySelector('.mp-page').setAttribute('data-cont', '1');
     container.appendChild(wrap);
     initMpItems();
@@ -7558,8 +7595,8 @@
   var BLOCK_TAGS = { DIV:1, P:1, UL:1, OL:1, LI:1, H1:1, H2:1, H3:1, H4:1, H5:1, H6:1,
                      SECTION:1, ARTICLE:1, HEADER:1, FOOTER:1, BLOCKQUOTE:1, CENTER:1, FIGURE:1 };
   var BASE = { b: false, i: false, u: false, sz: 20, color: null };
-  // 目前匯出使用的字型（日報／月報範本用標楷體，其餘用微軟正黑體）
-  var FONT = { ascii: 'Microsoft JhengHei', eastAsia: '微軟正黑體' };
+  // 目前匯出使用的字型（全系統統一標楷體，與畫面一致）
+  var FONT = { ascii: '標楷體', eastAsia: '標楷體' };
 
   /* ---------------- 小工具 ---------------- */
   function esc(s) {
@@ -8238,10 +8275,8 @@
     var isMonthly = sec.id === 'sec-monthly';
     var isDaily = sec.id === 'sec-daily';
 
-    // 日報／月報沿用 Word 範本字型（標楷體）
-    FONT = (isMonthly || isDaily)
-      ? { ascii: '標楷體', eastAsia: '標楷體' }
-      : { ascii: 'Microsoft JhengHei', eastAsia: '微軟正黑體' };
+    // 全部報告統一用標楷體（同 Word 範本）
+    FONT = { ascii: '標楷體', eastAsia: '標楷體' };
 
     var ctx = { width: CONTENT_W, images: [], imageMap: {} };
     if (isMonthly) ctx.borderSz = 12;      // 範本用 1.5pt 粗框
@@ -8294,7 +8329,7 @@
     var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
       '<w:docDefaults><w:rPrDefault><w:rPr>' +
-      '<w:rFonts w:ascii="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei" w:eastAsia="微軟正黑體" w:cs="Microsoft JhengHei"/>' +
+      '<w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/>' +
       '<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:rPrDefault>' +
       '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
       '</w:docDefaults>' +
