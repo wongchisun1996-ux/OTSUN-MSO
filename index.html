@@ -186,6 +186,21 @@
     font-weight: bold;
   }
 
+  /* 學年篩選器 */
+  #caseYearFilter {
+    min-width: 132px;
+    font-weight: bold;
+    color: #0f172a;
+    background: #eef2ff;
+    border-color: #6366f1 !important;
+  }
+
+  .case-filter-info {
+    font-size: 12px;
+    color: #64748b;
+    white-space: nowrap;
+  }
+
   /* ================= 手機與 iPad 響應式適配 ================= */
   @media screen and (max-width: 860px) {
     .system-toolbar {
@@ -222,6 +237,8 @@
     .case-bar select, .case-bar input { font-size: 16px; }
     #academicYearControl { width: 128px; }
     #caseSelector { flex: 1; min-width: 160px; }
+    #caseYearFilter { flex: 1 1 140px; min-width: 0; }
+    .case-filter-info { flex: 1 1 auto; text-align: right; }
   }
 
   /* ================= A4 紙張與跨裝置縮放外層容器 ================= */
@@ -1684,6 +1701,26 @@
   .settings-body .settings-result { margin-top: 10px; font-size: 12.5px; min-height: 20px; }
 
   .cloud-list { padding: 12px 14px; overflow: auto; flex: 1; background: #ffffff; }
+  .cloud-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 13px;
+    color: #334155;
+  }
+  .cloud-toolbar select {
+    padding: 5px 8px;
+    border: 1px solid #6366f1;
+    border-radius: 4px;
+    background: #eef2ff;
+    font-weight: bold;
+    font-size: 13px;
+    color: #0f172a;
+  }
   .cloud-empty { padding: 22px 8px; text-align: center; color: #64748b; font-size: 13px; }
   .cloud-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .cloud-table th, .cloud-table td {
@@ -1902,6 +1939,7 @@
     <button class="btn btn-secondary" onclick="openBackendSettings()" title="設定 Apps Script Web App 網址及 Token">⚙️ 後端</button>
     <button class="btn btn-save" onclick="saveCurrentCase()">💾 儲存病歷</button>
     <button class="btn btn-word" onclick="exportWordReport(this)" title="匯出為 Microsoft Word (.docx)，版面沿用本報告的原格式，可直接編輯">📄 匯出 Word</button>
+    <button class="btn btn-secondary" onclick="downloadAppHtml(this)" title="把本程式（單一 HTML 檔）下載到裝置，可離線使用或自行備份">⬇️ 下載 HTML</button>
     <button class="btn btn-print" onclick="triggerSmartPrint()">🖨️ 列印 A4 報告</button>
     <div id="mobilePrintTip" class="no-print" style="display:none;grid-column:1 / -1;width:100%;font-size:10pt;color:#7a5b00;background:#fff8e1;border:1px solid #f2d58a;border-radius:6px;padding:6px 10px;margin-top:6px;line-height:1.55;">
       📱 手機／iPad 列印：已自動預留打印機邊界，每張 A4 固定只印一版。若頁尾出現網址或日期，請於列印「選項」內關閉「頁首／頁尾」。
@@ -1925,6 +1963,11 @@
   </div>
 
   <div class="case-bar-group">
+    <label for="caseYearFilter"><strong>學年篩選：</strong></label>
+    <select id="caseYearFilter" onchange="refreshCaseSelector()" title="只顯示所選學年的已存個案；「全部學年」顯示所有個案">
+      <option value="">全部學年</option>
+    </select>
+    <span id="caseFilterInfo" class="case-filter-info"></span>
     <strong>已存個案：</strong>
     <select id="caseSelector" onchange="loadSelectedCase()">
       <option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>
@@ -2929,6 +2972,13 @@
         <button type="button" class="tm-btn" onclick="refreshCloudCases()">🔄 重新整理</button>
         <button type="button" class="tm-btn ghost" onclick="closeCloudCases()">✕ 關閉</button>
       </div>
+    </div>
+    <div class="cloud-toolbar">
+      <label for="cloudYearFilter"><strong>學年篩選：</strong></label>
+      <select id="cloudYearFilter" onchange="renderCloudCases()">
+        <option value="">全部學年</option>
+      </select>
+      <span id="cloudCaseCount" class="modal-sub"></span>
     </div>
     <div class="cloud-list" id="cloudCasesList"></div>
     <div class="modal-foot">
@@ -4988,7 +5038,7 @@
 
   // ================= Google Apps Script 後端（Google Sheets） =================
   const APP_VERSION = '2.0.0';
-  const APP_BUILD = '2026-12-12-N';   // 月報固定頁框：一頁一張紙（1/2/3 頁 → 1/2/3 張）
+  const APP_BUILD = '2026-12-15-B';   // 學年篩選 + 一鍵下載 HTML 備份
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
   const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
   const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
@@ -5488,54 +5538,108 @@
       + escapeHtml(rows.join('\n')) + '</div>';
   }
 
+  let CLOUD_CASES_CACHE = [];
+
   async function refreshCloudCases() {
     const listEl = document.getElementById('cloudCasesList');
     listEl.innerHTML = '<div class="cloud-empty">⏳ 讀取雲端個案清單…</div>';
     try {
       const r = await cloudCall('list', {}, 25000);
-      const cases = r.cases || [];
-      if (!cases.length) {
-        listEl.innerHTML = '<div class="cloud-empty">雲端尚未有紀錄。請先在主頁填寫個案資料，再按「☁️ 上傳雲端」。</div>';
-        return;
-      }
-      listEl.innerHTML = `
-        <table class="cloud-table">
-          <thead><tr><th>個案</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
-          <tbody>
-            ${cases.map(c => {
-              // 後端 list 可能沒回 caseName（或表中該欄為空），退回其他常見欄位，再退回個案編號中的姓名
-              const nameKeys = ['caseName', 'name', 'caseTitle', 'title', 'clientName', 'patientName', '個案', '個案姓名', '姓名'];
-              const cnName = decodePercentText(pickField(c, nameKeys));
-              const ayVal = pickField(c, ['academicYear', 'academic_year', '學年', 'year']);
-              const roleVal = pickField(c, ['therapistRole', 'therapist_role', '治療師', 'role']);
-              const updVal = pickField(c, ['updatedAt', 'updated_at', 'clientUpdatedAt', 'updated', '更新時間', 'lastUpdate']);
-              let idStr = pickField(c, ['caseId', 'caseID', 'caseid', 'case_id', 'caseKey', 'key', 'id', '個案編號', '個案識別碼', '病歷編號']);
-              const fromId = idStr.indexOf('__') !== -1 ? idStr.split('__').slice(1).join('__') : '';
-              const derived = !cnName && fromId ? decodePercentText(fromId) : '';
-              const label = cnName || derived || idStr || '（未命名個案）';
-              // 後端冇回個案編號時，用「學年 + 姓名」依上傳規則反推
-              if (!idStr && label && label !== '（未命名個案）') {
-                idStr = 'mso_case_' + (ayVal || '') + '__' + label;
-              }
-              const hint = idStr ? ''
-                         : '<div style="font-size:11px;color:#b91c1c;">後端未回傳個案編號，無法載入</div>';
-              return `
-              <tr>
-                <td><div>${escapeHtml(label)}</div>${hint}</td>
-                <td>${escapeHtml(ayVal)}</td>
-                <td>${escapeHtml(roleVal)}</td>
-                <td>${escapeHtml(updVal)}</td>
-                <td>
-                  <button class="mini-action-btn" data-id="${escapeHtml(idStr)}" data-name="${escapeHtml(label)}" data-ay="${escapeHtml(ayVal)}" onclick="loadCloudCase(this.dataset.id,this.dataset.name,this.dataset.ay)">⬇️ 載入</button>
-                  <button class="mini-action-btn" style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2;" data-id="${escapeHtml(idStr)}" data-name="${escapeHtml(label)}" data-ay="${escapeHtml(ayVal)}" onclick="deleteCloudCase(this.dataset.id,this.dataset.name,this.dataset.ay)">🗑️</button>
-                </td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>`;
+      CLOUD_CASES_CACHE = r.cases || [];
+      renderCloudCases();
     } catch (e) {
       listEl.innerHTML = '<div class="cloud-empty" style="color:#b91c1c;">讀取失敗：' + escapeHtml(e.message) + '</div>';
     }
+  }
+
+  function renderCloudCases() {
+    const listEl = document.getElementById('cloudCasesList');
+    const filterEl = document.getElementById('cloudYearFilter');
+    const countEl = document.getElementById('cloudCaseCount');
+    const cases = CLOUD_CASES_CACHE || [];
+
+    if (!cases.length) {
+      if (filterEl) filterEl.innerHTML = '<option value="">全部學年</option>';
+      if (countEl) countEl.textContent = '';
+      listEl.innerHTML = '<div class="cloud-empty">雲端尚未有紀錄。請先在主頁填寫個案資料，再按「☁️ 上傳雲端」。</div>';
+      return;
+    }
+
+    const nameKeys = ['caseName', 'name', 'caseTitle', 'title', 'clientName', 'patientName', '個案', '個案姓名', '姓名'];
+    const rows = cases.map(c => {
+      // 後端 list 可能沒回 caseName（或表中該欄為空），退回其他常見欄位，再退回個案編號中的姓名
+      const cnName = decodePercentText(pickField(c, nameKeys));
+      const ayVal = String(pickField(c, ['academicYear', 'academic_year', '學年', 'year']) || '').trim();
+      const roleVal = pickField(c, ['therapistRole', 'therapist_role', '治療師', 'role']);
+      const updVal = pickField(c, ['updatedAt', 'updated_at', 'clientUpdatedAt', 'updated', '更新時間', 'lastUpdate']);
+      let idStr = pickField(c, ['caseId', 'caseID', 'caseid', 'case_id', 'caseKey', 'key', 'id', '個案編號', '個案識別碼', '病歷編號']);
+      const fromId = idStr.indexOf('__') !== -1 ? idStr.split('__').slice(1).join('__') : '';
+      const derived = !cnName && fromId ? decodePercentText(fromId) : '';
+      const label = cnName || derived || idStr || '（未命名個案）';
+      // 後端冇回個案編號時，用「學年 + 姓名」依上傳規則反推
+      if (!idStr && label && label !== '（未命名個案）') {
+        idStr = 'mso_case_' + (ayVal || '') + '__' + label;
+      }
+      return { label, ayVal, roleVal, updVal, idStr };
+    });
+
+    // 學年清單（由新至舊），只列實際存在的學年
+    const years = [];
+    rows.forEach(r => { if (r.ayVal && years.indexOf(r.ayVal) === -1) years.push(r.ayVal); });
+    years.sort((a, b) => String(b).localeCompare(String(a), 'zh-Hant', { numeric: true }));
+    const hasNoYear = rows.some(r => !r.ayVal);
+
+    let filterVal = filterEl ? filterEl.value : '';
+    if (filterVal && filterVal !== '__none__' && years.indexOf(filterVal) === -1) filterVal = '';
+    if (filterVal === '__none__' && !hasNoYear) filterVal = '';
+
+    if (filterEl) {
+      const opts = ['<option value="">全部學年</option>'];
+      years.forEach(y => opts.push(`<option value="${escapeHtml(y)}">${escapeHtml(y)}學年</option>`));
+      if (hasNoYear) opts.push('<option value="__none__">未標學年</option>');
+      filterEl.innerHTML = opts.join('');
+      filterEl.value = filterVal;
+      if (filterEl.selectedIndex === -1) { filterEl.value = ''; filterVal = ''; }
+    }
+
+    const visible = rows.filter(r => {
+      if (!filterVal) return true;
+      if (filterVal === '__none__') return !r.ayVal;
+      return r.ayVal === filterVal;
+    });
+
+    if (countEl) {
+      countEl.textContent = (filterVal
+        ? (filterVal === '__none__' ? '未標學年' : filterVal + '學年')
+        : '全部學年') + '・' + visible.length + ' 個個案';
+    }
+
+    if (!visible.length) {
+      listEl.innerHTML = '<div class="cloud-empty">此學年在雲端沒有紀錄，請切換「學年篩選」或按「🔄 重新整理」。</div>';
+      return;
+    }
+
+    listEl.innerHTML = `
+      <table class="cloud-table">
+        <thead><tr><th>個案</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
+        <tbody>
+          ${visible.map(r => {
+            const hint = r.idStr ? ''
+                       : '<div style="font-size:11px;color:#b91c1c;">後端未回傳個案編號，無法載入</div>';
+            return `
+            <tr>
+              <td><div>${escapeHtml(r.label)}</div>${hint}</td>
+              <td>${escapeHtml(r.ayVal)}</td>
+              <td>${escapeHtml(r.roleVal)}</td>
+              <td>${escapeHtml(r.updVal)}</td>
+              <td>
+                <button class="mini-action-btn" data-id="${escapeHtml(r.idStr)}" data-name="${escapeHtml(r.label)}" data-ay="${escapeHtml(r.ayVal)}" onclick="loadCloudCase(this.dataset.id,this.dataset.name,this.dataset.ay)">⬇️ 載入</button>
+                <button class="mini-action-btn" style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2;" data-id="${escapeHtml(r.idStr)}" data-name="${escapeHtml(r.label)}" data-ay="${escapeHtml(r.ayVal)}" onclick="deleteCloudCase(this.dataset.id,this.dataset.name,this.dataset.ay)">🗑️</button>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
   }
 
   async function loadCloudCase(rawId, name, ay) {
@@ -6525,6 +6629,44 @@
     fitAllPagesToScreen();
   });
 
+  // ================= 一鍵下載本程式 HTML 檔（離線備份用）=================
+  // 直接向伺服器取回「原始檔案」，不會夾帶執行期產生的 DOM，避免重新開啟時結構重複。
+  async function downloadAppHtml(btn) {
+    const today = (typeof getLocalTodayStr === 'function') ? getLocalTodayStr() : '';
+    const fileName = '治療部電子病歷系統' + (today ? '_' + today : '') + '.html';
+    const oldText = btn ? btn.textContent : '';
+    const setBtn = t => { if (btn) btn.textContent = t; };
+
+    if (location.protocol === 'file:') {
+      alert('目前是「本機檔案」模式（file://），瀏覽器唔容許網頁自我下載。\n\n請改用線上連結開啟本程式後再按「⬇️ 下載 HTML」，或直接用檔案總管複製這個 .html 檔案。');
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    setBtn('⏳ 準備中…');
+    try {
+      const res = await fetch(location.pathname + location.search, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (text.indexOf('<html') === -1) throw new Error('取回的內容不是 HTML');
+      const blob = new Blob([text], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setBtn('✅ 已下載');
+      setTimeout(() => { setBtn(oldText); if (btn) btn.disabled = false; }, 2200);
+    } catch (e) {
+      setBtn(oldText);
+      if (btn) btn.disabled = false;
+      alert('下載失敗：' + e.message + '\n\n可改用瀏覽器「分享 / 另存新檔」把本頁存成 .html，或向管理員索取原檔。');
+    }
+  }
+
   // ================= 病歷儲存與載入 (支援跨學年同姓名個案獨立儲存 + 精準結構序列化) =================
   function serializeWorkspaceState() {
     const dailyCount = document.querySelectorAll('#daily-pages-container .a4-responsive-wrapper').length;
@@ -6766,32 +6908,91 @@
     alert(`已成功儲存個案【${caseName} (${ay}學年)】的完整病歷與報告！`);
   }
 
-  function refreshCaseSelector(selectedKey = '') {
-    const selector = document.getElementById('caseSelector');
-    selector.innerHTML = '<option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>';
+  // 解析儲存鍵：新版 mso_case_學年__姓名；舊版 mso_case_姓名（無學年）
+  function parseCaseStorageKey(k) {
+    const raw = String(k || '').replace(/^mso_case_/, '');
+    const idx = raw.indexOf('__');
+    if (idx > -1) {
+      return { ay: raw.slice(0, idx).trim(), name: raw.slice(idx + 2) };
+    }
+    return { ay: '', name: raw };
+  }
 
-    const keys = [];
+  // 收集本機所有已存個案，並依學年由新至舊排序
+  function collectSavedCases() {
+    const entries = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('mso_case_')) {
-        keys.push(k);
+      if (!k || !k.startsWith('mso_case_')) continue;
+      const parsed = parseCaseStorageKey(k);
+      entries.push({ key: k, ay: parsed.ay, name: parsed.name });
+    }
+    entries.sort((a, b) => {
+      if (a.ay !== b.ay) return String(b.ay).localeCompare(String(a.ay), 'zh-Hant', { numeric: true });
+      return String(a.name).localeCompare(String(b.name), 'zh-Hant');
+    });
+    return entries;
+  }
+
+  function refreshCaseSelector(selectedKey = '') {
+    const selector = document.getElementById('caseSelector');
+    if (!selector) return;
+    const filterEl = document.getElementById('caseYearFilter');
+    const infoEl = document.getElementById('caseFilterInfo');
+    const entries = collectSavedCases();
+
+    // 可用學年清單（只列出實際存在個案的學年）
+    const years = [];
+    entries.forEach(e => { if (e.ay && years.indexOf(e.ay) === -1) years.push(e.ay); });
+    years.sort((a, b) => String(b).localeCompare(String(a), 'zh-Hant', { numeric: true }));
+    const hasLegacy = entries.some(e => !e.ay);
+
+    let filterVal = filterEl ? filterEl.value : '';
+
+    // 剛儲存／剛由雲端載入的個案，自動切到它所屬學年，確保下拉選單見得到
+    if (selectedKey) {
+      const hit = entries.find(e => e.key === selectedKey);
+      if (hit) {
+        const targetAy = hit.ay || (hasLegacy ? '__legacy__' : '');
+        if (filterVal && filterVal !== targetAy) filterVal = targetAy;
       }
     }
-    keys.sort();
+    // 篩選的學年已經沒有個案（例如刪除了該學年最後一筆）就回到全部
+    if (filterVal && filterVal !== '__legacy__' && years.indexOf(filterVal) === -1) filterVal = '';
+    if (filterVal === '__legacy__' && !hasLegacy) filterVal = '';
 
-    keys.forEach(k => {
-      const raw = k.replace('mso_case_', '');
-      let label = raw;
-      if (raw.includes('__')) {
-        const [ayPart, namePart] = raw.split('__');
-        label = `${namePart} (${ayPart}學年)`;
-      }
+    if (filterEl) {
+      const opts = ['<option value="">全部學年</option>'];
+      years.forEach(y => {
+        opts.push(`<option value="${escapeHtml(y)}">${escapeHtml(y)}學年</option>`);
+      });
+      if (hasLegacy) opts.push('<option value="__legacy__">未標學年（舊存檔）</option>');
+      filterEl.innerHTML = opts.join('');
+      filterEl.value = filterVal;
+      if (filterEl.selectedIndex === -1) { filterEl.value = ''; filterVal = ''; }
+    }
+
+    const visible = entries.filter(e => {
+      if (!filterVal) return true;
+      if (filterVal === '__legacy__') return !e.ay;
+      return e.ay === filterVal;
+    });
+
+    selector.innerHTML = '<option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>';
+    visible.forEach(e => {
       const opt = document.createElement('option');
-      opt.value = k;
-      opt.textContent = label;
-      if (k === selectedKey) opt.selected = true;
+      opt.value = e.key;
+      opt.textContent = e.ay ? `${e.name} (${e.ay}學年)` : `${e.name}（未標學年）`;
+      if (e.key === selectedKey) opt.selected = true;
       selector.appendChild(opt);
     });
+
+    if (infoEl) {
+      const scopeText = filterVal
+        ? (filterVal === '__legacy__' ? '未標學年' : filterVal + '學年')
+        : '全部學年';
+      infoEl.textContent = `${scopeText}・${visible.length} 個個案`;
+    }
   }
 
   function loadSelectedCase() {
@@ -6825,7 +7026,7 @@
     });
     document.querySelectorAll('input[type="date"]').forEach(inp => inp.value = '');
     document.querySelectorAll('select').forEach(sel => {
-      if (sel.id !== 'therapistAccountRole' && sel.id !== 'caseSelector' && sel.id !== 'printModeSelect') {
+      if (sel.id !== 'therapistAccountRole' && sel.id !== 'caseSelector' && sel.id !== 'printModeSelect' && sel.id !== 'caseYearFilter' && sel.id !== 'cloudYearFilter') {
         sel.selectedIndex = 0;
       }
     });
@@ -8667,3 +8868,4 @@
 </script>
 </body>
 </html>
+
